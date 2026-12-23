@@ -44,7 +44,38 @@ const PAGE_TOOLS: readonly string[] = ['create_space_page', 'edit_space_page'];
 
 /** Tools whose result is a card, so a message holding only such a call is still shown. */
 export function hasResultCard(name: string): boolean {
-  return FILE_TOOLS.includes(name) || PAGE_TOOLS.includes(name);
+  return (
+    FILE_TOOLS.includes(name) ||
+    PAGE_TOOLS.includes(name) ||
+    name === 'list_assumptions'
+  );
+}
+
+/** The guesses in a `list_assumptions` result, or undefined (including for an error). */
+export function parseAssumptions(
+  toolName: string,
+  raw: string | undefined,
+): { id: string; guess: string; reason: string }[] | undefined {
+  if (toolName !== 'list_assumptions' || !raw) return undefined;
+  try {
+    const { assumptions } = JSON.parse(raw) as { assumptions?: unknown };
+    if (!Array.isArray(assumptions)) return undefined;
+    const items = (assumptions as Record<string, unknown>[])
+      .filter(
+        (item) =>
+          typeof item?.id === 'string' &&
+          typeof item.guess === 'string' &&
+          typeof item.reason === 'string',
+      )
+      .map(({ id, guess, reason }) => ({
+        id: id as string,
+        guess: guess as string,
+        reason: reason as string,
+      }));
+    return items.length ? items : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A page a Dot created or edited, as the tool result reports it. */
@@ -243,7 +274,13 @@ export type TranscriptItem =
   /** A file a Dot saved in a Space: a card that opens the viewer. */
   | { kind: 'file'; key: string; file: SavedFile }
   /** A page a Dot created or edited: a card that opens it beside the chat. */
-  | { kind: 'page'; key: string; page: SavedPage };
+  | { kind: 'page'; key: string; page: SavedPage }
+  /** What the Dot had to guess: a list under the reply. */
+  | {
+      kind: 'assumptions';
+      key: string;
+      assumptions: { id: string; guess: string; reason: string }[];
+    };
 
 /** Indexes of the last assistant message of every turn (a turn ends at the next user message). */
 function finalAssistantIndexes(messages: Message[]): Set<number> {
@@ -303,6 +340,16 @@ function assistantItems(
     if (file) actions.push({ kind: 'file', key: `file:${call.id}`, file });
     const page = parseSavedPage(call.function.name, results.get(call.id));
     if (page) actions.push({ kind: 'page', key: `page:${call.id}`, page });
+    const assumptions = parseAssumptions(
+      call.function.name,
+      results.get(call.id),
+    );
+    if (assumptions)
+      actions.push({
+        kind: 'assumptions',
+        key: `assumptions:${call.id}`,
+        assumptions,
+      });
   }
   const content = typeof message.content === 'string' ? message.content : '';
   if (!content.trim()) return actions;
@@ -385,7 +432,10 @@ export function buildTranscriptItems(
     .filter((call) => !call.anchorMessageId || !ids.has(call.anchorMessageId))
     .map((call) => ({ kind: 'receipt', key: `receipt:${call.id}`, call }));
   const final = finalAssistantIndexes(messages);
+  // What a Dot had to guess stands under everything its turn made, the final reply included.
+  const guesses: TranscriptItem[] = [];
   messages.forEach((message, index) => {
+    if (message.role === 'user') items.push(...guesses.splice(0));
     const incoming: TranscriptItem[] =
       message.role === 'assistant'
         ? assistantItems(message, final.has(index), results)
@@ -393,6 +443,10 @@ export function buildTranscriptItems(
           ? [textItem(message, message.content)]
           : [];
     for (const item of incoming) {
+      if (item.kind === 'assumptions') {
+        guesses.push(item);
+        continue;
+      }
       const last = items.at(-1);
       if (item.kind === 'activity' && last?.kind === 'activity')
         last.calls.push(...item.calls);
@@ -419,7 +473,7 @@ export function buildTranscriptItems(
       if (call.anchorMessageId === message.id)
         items.push({ kind: 'receipt', key: `receipt:${call.id}`, call });
   });
-  return items;
+  return [...items, ...guesses];
 }
 
 /** Tool results by tool call id, from `role: "tool"` messages. */
