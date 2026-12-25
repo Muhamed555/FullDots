@@ -252,7 +252,7 @@ Deploy on your own server with HTTPS, a domain and automated backups: see [Deplo
 
 ## How it works
 
-![The web app talks to the FullDots server, which stores data in SQLite, calls model providers and sends every Dot action through an approval gate to connectors, computers and teammate Dots](docs/brand/architecture.svg)
+![The web and desktop app talks to the FullDots server, which stores data in SQLite, calls model providers and sends every Dot action through an approval gate to connectors, computers and teammate Dots](docs/brand/architecture.svg)
 
 Every turn runs through the server. Before a Dot uses a computer, a connector or a teammate, the approval gate checks the action against that Dot's grants and approval mode. An action that needs you pauses the turn and is recorded, and the turn resumes once you decide. Only one turn runs per Dot at a time, across chat, voice, schedules and resumes, and a Stop button ends it.
 
@@ -307,7 +307,7 @@ npm run brand         # redraw the logo and penguin art from the same code the a
 
 ```text
 src/
-  client/    React app: chat, sidebar, Spaces, settings, Dot form, computer panel, penguins
+  client/    React app: chat, sidebar, Spaces, settings, Dot form, computer page, penguins
   server/    Hono server: agent runtime, SQLite runner, connectors, approvals, teams, search
   shared/    Types and presets shared by client and server
   browser/   Page reader service (Playwright)
