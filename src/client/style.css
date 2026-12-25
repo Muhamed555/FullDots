@@ -1891,6 +1891,10 @@ h3 {
 .chat-bubble p:last-child {
   margin: 0;
 }
+/* The owner's own line breaks count. */
+.chat-bubble.user p {
+  white-space: pre-line;
+}
 .chat-bubble.user {
   align-self: flex-end;
   max-width: 79%;
@@ -1914,7 +1918,7 @@ h3 {
 }
 .chat-bubble.assistant ul,
 .chat-bubble.assistant ol {
-  padding-left: 18px;
+  padding-inline: 18px 0;
 }
 .chat-bubble a {
   text-decoration: underline;

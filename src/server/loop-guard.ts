@@ -9,6 +9,8 @@ import type { TurnBudget } from './turn-budget.js';
 export const TELL_AT = 3;
 /** And this many times, once it has been told: the turn ends. */
 export const STOP_AT = 5;
+/** This many calls in a row that did not fit into one reply: the turn ends. */
+const CUT_AT = 3;
 /** A call that worked and took this long was waiting for something, for example a build. */
 const WAITED_MS = 10_000;
 
@@ -57,11 +59,18 @@ export function loopGuard(budget: TurnBudget, watched = false) {
   /** Calls the Dot has been told about. */
   const told = new Set<string>();
   /** To be said before the next model step: the call and its tool. */
+  /** Calls in a row that the length limit of a reply cut off. */
+  let cut = 0;
   const pending = new Map<string, { tool: string; count: number }>();
   return defineChatMiddleware({
     name: 'loop-guard',
     onAfterToolCall(_ctx, info) {
       if (budget.wrapUp || REPEATABLE.test(info.toolName)) return;
+      const cutOff =
+        (info.error as { code?: unknown } | undefined)?.code === 'max_tokens';
+      cut = cutOff ? cut + 1 : 0;
+      // Every try costs a whole reply, and the next one is as long: this ends also where somebody watches.
+      if (cut >= CUT_AT) budget.wrapUp = 'circles';
       if (info.ok && info.duration >= WAITED_MS) return;
       const answer = info.ok
         ? info.result

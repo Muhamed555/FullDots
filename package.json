@@ -75,13 +75,18 @@
     "@tiptap/starter-kit": "3.31.4",
     "@tiptap/suggestion": "3.31.4",
     "hono": "^4.13.13",
+    "katex": "0.18.2",
     "lucide-react": "^1.53.0",
+    "mermaid": "^11.17.2",
     "playwright": "^1.64.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "rxjs": "^7.8.1",
+    "shiki": "^3.23.0",
     "simple-icons": "^16.34.0",
     "undici": "6.29.1",
     "ws": "^8.23.4",
@@ -127,7 +132,7 @@
     "follow-redirects": "1.16.2",
     "graphql-scalars": "1.24.0",
     "@hono/node-server": "$@hono/node-server",
-    "katex": "0.18.2"
+    "katex": "$katex"
   },
   "contributors": [
     "Atai Barkai (original OpenDots)"

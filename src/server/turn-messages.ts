@@ -67,6 +67,31 @@ export class TurnMessages {
     } as Chunk);
   }
 
+  /**
+   * Why a finished turn has no whole answer, or undefined when it has one. Without this, a text that the
+   * model broke off looks complete, and steps without a word after them look like silence.
+   */
+  unfinished(event: BaseEvent, spoken: boolean): string | undefined {
+    if (event.type !== EventType.RUN_FINISHED) return undefined;
+    const { metadata } = event as {
+      metadata?: { tanstack?: { finishReason?: unknown } };
+    };
+    switch (metadata?.tanstack?.finishReason) {
+      case 'length':
+        return this.shown && !this.afterTools
+          ? 'My reply reached the length limit and stops here. Write “continue” and I will go on.'
+          : 'I used up the length limit of one reply before I could write an answer. Ask for a smaller part, or set a lower thinking effort for me.';
+      case 'content_filter':
+        return 'The AI provider stopped this reply with its content filter. Try to ask in other words, or choose another model.';
+      case 'stop':
+        return spoken && this.afterTools
+          ? 'I did the steps above, but the model wrote no answer. Ask me what came out of it.'
+          : undefined;
+      default:
+        return undefined;
+    }
+  }
+
   private nextSegment() {
     this.segment = `${this.base}-${++this.count}`;
     this.afterTools = false;

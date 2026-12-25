@@ -724,3 +724,44 @@ it('ends every thought once when the model goes from thinking to a tool', async 
   expect(count(EventType.REASONING_END)).toBe(1);
   expect(events.at(-1)?.type).toBe(EventType.RUN_FINISHED);
 });
+
+const cutOff = (delta: Record<string, unknown>, reason: string) => () =>
+  completion({ role: 'assistant', ...delta }, reason);
+const said = (events: BaseEvent[]) =>
+  chunks(events)
+    .map(({ delta }) => delta)
+    .join('\n');
+
+it('says that a reply was cut off, blocked or never written', async () => {
+  const cut = setup({ replies: [cutOff({ content: 'The first' }, 'length')] });
+  expect(said(await cut.run())).toBe(
+    'The first\nMy reply reached the length limit and stops here. Write “continue” and I will go on.',
+  );
+  const thought = setup({ replies: [cutOff({}, 'length')] });
+  expect(said(await thought.run())).toContain('before I could write an answer');
+  const blocked = setup({ replies: [cutOff({}, 'content_filter')] });
+  expect(said(await blocked.run())).toContain('content filter');
+  const silent = setup({ replies: [() => createPage(), cutOff({}, 'stop')] });
+  expect(said(await silent.run())).toContain('the model wrote no answer');
+  const whole = setup({ replies: [() => createPage(), () => text('Done.')] });
+  expect(said(await whole.run())).toBe('Done.');
+});
+
+it('does not show the model an answer the owner had written again', async () => {
+  const f = setup({ replies: [() => text('Another answer.')] });
+  await f.run({
+    messages: [
+      { id: 'q', role: 'user', content: 'Name a bird.' },
+      { id: 'a', role: 'assistant', content: 'A penguin.' },
+      {
+        id: 'r',
+        role: 'user',
+        content: 'Name a bird.',
+        metadata: { retryOf: 'q' },
+      } as never,
+    ],
+  });
+  const text_ = JSON.stringify(f.requests[0].messages);
+  expect(text_).not.toContain('A penguin.');
+  expect(text_.match(/Name a bird\./g)).toHaveLength(1);
+});

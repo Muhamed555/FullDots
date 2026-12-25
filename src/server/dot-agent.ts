@@ -101,6 +101,7 @@ import {
   workTimeTools,
   workTimesPrompt,
 } from './work-time-tools.js';
+import { withoutRetried } from './retried.js';
 import type { PlatformConfig } from './platform-config.js';
 import { ModelProviderStore } from './model-provider-store.js';
 import { ModelProviderRegistry } from './model-providers.js';
@@ -968,6 +969,7 @@ export class DotAgent extends AbstractAgent {
                 dot,
                 threadId: input.threadId,
                 messages: history,
+                contextTokens: models.contextLength(resolved),
                 ...(ref ? { ref } : {}),
                 signal: controller.signal,
               });
@@ -976,7 +978,7 @@ export class DotAgent extends AbstractAgent {
             }
             const converted = convertInputToTanStackAI({
               ...ctx.input,
-              messages: sent,
+              messages: withoutRetried(sent),
             });
             const model =
               signed?.adapter(adapter) ?? heart?.adapter(adapter) ?? adapter;
@@ -1058,6 +1060,14 @@ export class DotAgent extends AbstractAgent {
                 event.type === EventType.RUN_FINISHED ||
                 event.type === EventType.RUN_ERROR;
               if (over) ended = true;
+              const unfinished = budget.wrapUp
+                ? undefined
+                : messages.unfinished(event, source === 'chat');
+              if (unfinished)
+                for (const said of messages.notice(unfinished)) {
+                  receipt?.saw(said);
+                  subscriber.next(said);
+                }
               if (over) used?.end(event.type === EventType.RUN_FINISHED);
               // A turn that was stopped, ran into a limit or went in circles is no example.
               if (

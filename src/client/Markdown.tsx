@@ -1,8 +1,84 @@
 // Text a Dot wrote. Pictures show as their description: loading one would tell its server that the text was read.
-import { memo } from 'react';
-import ReactMarkdown from 'react-markdown';
+import {
+  memo,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { openPageLink } from './page-navigation';
+import { CodeBlock } from './rich-text/CodeBlock';
+import { hasMath, mathText } from './rich-text/math-text';
+
+type MathPlugins = typeof import('./rich-text/math-plugins');
+/** Kept once loaded, so that the next message has its formulas at once. */
+let mathPlugins: MathPlugins | undefined;
+
+/** Text in Arabic or Hebrew runs from the right, each part by its own first letters. */
+const auto = (Tag: 'p' | 'li' | 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4') =>
+  function Part({
+    node: _node,
+    ...props
+  }: ComponentProps<'p'> & { node?: unknown }) {
+    const Any = Tag as 'p';
+    return <Any dir="auto" {...props} />;
+  };
+
+const components: Components = {
+  p: auto('p'),
+  li: auto('li') as Components['li'],
+  blockquote: auto('blockquote') as Components['blockquote'],
+  h1: auto('h1'),
+  h2: auto('h2'),
+  h3: auto('h3'),
+  h4: auto('h4'),
+  ul: ({ node: _node, ...props }) => <ul dir="auto" {...props} />,
+  ol: ({ node: _node, ...props }) => <ol dir="auto" {...props} />,
+  table: ({ node: _node, ...props }) => <table dir="auto" {...props} />,
+  img: ({ alt, src }) =>
+    alt ? (
+      <span>{alt}</span>
+    ) : (
+      <a href={src} target="_blank" rel="noreferrer">
+        Picture
+      </a>
+    ),
+  pre: ({ children }) => {
+    const { className, children: code } = (
+      children as { props?: { className?: string; children?: ReactNode } }
+    )?.props ?? { children };
+    return (
+      <CodeBlock
+        code={String(code ?? '').replace(/\n$/, '')}
+        language={
+          /language-([^\s]+)/.exec(className ?? '')?.[1]?.toLowerCase() ?? ''
+        }
+      />
+    );
+  },
+  a: ({ node: _node, href, children, ...props }) => {
+    // A footnote: the address of the app itself is no place in the text.
+    if (href?.startsWith('#')) return <span {...props}>{children}</span>;
+    const own = href?.startsWith('/#/spaces/');
+    return (
+      <a
+        onClick={(event) => {
+          if (own) {
+            event.preventDefault();
+            openPageLink(href!);
+          }
+        }}
+        href={href}
+        target={own ? undefined : '_blank'}
+        rel="noreferrer"
+      >
+        {children}
+      </a>
+    );
+  },
+};
 
 /** Drawn again only for another text: a long chat would redraw every answer on each key typed. */
 export const Markdown = memo(function Markdown({
@@ -10,29 +86,30 @@ export const Markdown = memo(function Markdown({
 }: {
   content: string;
 }) {
+  const math = hasMath(content);
+  const [plugins, setPlugins] = useState(mathPlugins);
+  useEffect(() => {
+    if (!math || plugins) return;
+    let active = true;
+    void import('./rich-text/math-plugins').then(
+      (loaded) => {
+        mathPlugins = loaded;
+        if (active) setPlugins(loaded);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [math, plugins]);
+  const ready = math ? plugins : undefined;
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        img: ({ alt }) => <span>{alt}</span>,
-        a: ({ href, children }) => (
-          <a
-            onClick={(event) => {
-              if (href?.startsWith('/#/spaces/')) {
-                event.preventDefault();
-                openPageLink(href);
-              }
-            }}
-            href={href}
-            target={href?.startsWith('/#/spaces/') ? undefined : '_blank'}
-            rel="noreferrer"
-          >
-            {children}
-          </a>
-        ),
-      }}
+      remarkPlugins={[remarkGfm, ...(ready?.mathRemark ?? [])]}
+      rehypePlugins={ready?.mathRehype}
+      components={components}
     >
-      {content}
+      {ready ? mathText(content) : content}
     </ReactMarkdown>
   );
 });

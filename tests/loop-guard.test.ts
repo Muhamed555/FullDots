@@ -67,6 +67,22 @@ describe('the guard', () => {
     expect(budget.wrapUp).toBe('circles');
   });
 
+  it('ends the turn also in a chat when calls do not fit into a reply', () => {
+    const { budget, call } = guard(true);
+    const cut = {
+      ok: false,
+      error: Object.assign(new Error('Cut.'), { code: 'max_tokens' }),
+    };
+    call('write_space_file', { text: 'a' }, cut);
+    call('write_space_file', { text: 'b' }, cut);
+    call('read_space_file', read, same);
+    call('write_space_file', { text: 'c' }, cut);
+    call('write_space_file', { text: 'd' }, cut);
+    expect(budget.wrapUp).toBeUndefined();
+    call('write_space_file', { text: 'e' }, cut);
+    expect(budget.wrapUp).toBe('circles');
+  });
+
   it('tells the Dot again in a chat, where only the owner ends the turn', () => {
     const { budget, call, step } = guard(true);
     let told = 0;

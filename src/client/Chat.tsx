@@ -88,6 +88,8 @@ import { LiveComputer } from './live-computer/LiveComputer';
 import { laneWork, screenWork } from './live-computer/live-work';
 // These tools draw no UI of their own, so their arguments are not inspected.
 const anyArguments = z.looseObject({});
+/** How often a chat whose connection broke during a turn tries to come back. */
+const RECONNECT_MS = 3000;
 /** The code CopilotKit reports when a conversation could not be loaded. */
 const CONNECT_FAILED = 'agent_connect_failed';
 export function Chat({
@@ -211,19 +213,37 @@ export function Chat({
     copilotkit.stopAgent({ agent });
   };
   const connection = useRef({ attempt: 0, failed: false });
+  /** A turn began here and has not said that it is over. */
+  const unfinishedRun = useRef(false);
+  /** The line to the server broke during a turn, which goes on there. */
+  const [cutOff, setCutOff] = useState(false);
   useEffect(() => {
     const subscription = copilotkit.subscribe({
       // Lanes connect agents of their own; their errors are not this chat's.
       onError: (event) => {
         if (!isOwnAgentError(event, agent.agentId)) return;
         if (event.code === CONNECT_FAILED) connection.current.failed = true;
-        setError(event.error.message);
+        setError(
+          runError.current
+            ? turnErrorMessage(runError.current)
+            : event.error.message,
+        );
       },
     });
     const events = agent.subscribe({
+      // Connecting plays all stored turns again: an error counts only until a later turn begins.
+      onRunStartedEvent: () => {
+        runError.current = '';
+        unfinishedRun.current = true;
+        setError('');
+      },
+      onRunFinishedEvent: () => {
+        unfinishedRun.current = false;
+      },
       onRunErrorEvent: ({ event }) => {
+        unfinishedRun.current = false;
         runError.current = event.message;
-        setError(event.message);
+        setError(turnErrorMessage(event.message));
       },
     });
     return () => {
@@ -300,6 +320,7 @@ export function Chat({
     setError('');
     runError.current = '';
     stopped.current = false;
+    unfinishedRun.current = false;
     setRunning(true);
     followOutput.current = true;
     attach.beginLocalRun();
@@ -326,8 +347,24 @@ export function Chat({
     } finally {
       attach.endLocalRun();
       setRunning(false);
+      if (unfinishedRun.current && !stopped.current) {
+        attach.forgetOwnRuns();
+        setError('');
+        setCutOff(true);
+      }
     }
   };
+  useEffect(() => {
+    if (!cutOff) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = async () => {
+      await reconnect().catch(() => (connection.current.failed = true));
+      if (connection.current.failed) timer = setTimeout(again, RECONNECT_MS);
+      else setCutOff(false);
+    };
+    timer = setTimeout(again, 500);
+    return () => clearTimeout(timer);
+  }, [cutOff]);
   /**
    * `typed` is the message box, `first` the first message of a new chat, which never was in it, and
    * `queued` text that waited for a turn to end: the files in the box now are not part of that.

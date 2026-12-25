@@ -20,6 +20,11 @@ const server = vi.hoisted(() => ({
   refuse: '',
   seesImages: true,
   onError: new Set<(event: unknown) => void>(),
+  events: new Set<Record<string, ((event: unknown) => void) | undefined>>(),
+  /** The line breaks after the turn began; the server finishes it. */
+  breaks: false,
+  /** Turns that ran before, as connecting plays them again. */
+  replay: [] as string[],
   /** While set, a turn runs until `finish` (or Stop) is called. */
   slow: false,
   finish: (_stopped?: boolean) => {},
@@ -73,6 +78,9 @@ vi.mock('@copilotkit/react-core/v2', async () => {
     connectAgent: async ({ agent }: { agent: FakeAgent }) => {
       if (server.up) {
         agent.messages = [...stored(agent)];
+        for (const name of server.replay)
+          for (const to of server.events)
+            to[name]?.({ event: { message: '401 Old error.' } });
         await server.before;
       } else
         for (const report of server.onError)
@@ -86,6 +94,14 @@ vi.mock('@copilotkit/react-core/v2', async () => {
     runAgent: async ({ agent }: { agent: FakeAgent }) => {
       if (!server.up) throw new TypeError('Failed to fetch');
       server.threads.set(agent.threadId, [...agent.messages]);
+      if (server.breaks) {
+        for (const to of server.events) to.onRunStartedEvent?.({});
+        server.threads.set(agent.threadId, [
+          ...agent.messages,
+          { id: 'late', role: 'assistant', content: 'Finished anyway' },
+        ]);
+        return { newMessages: [] };
+      }
       if (server.turnFails) throw new Error('401 API key expired.');
       if (
         server.slow &&
@@ -123,7 +139,10 @@ vi.mock('@copilotkit/react-core/v2', async () => {
           agentId,
           threadId,
           messages: [] as Message[],
-          subscribe: () => ({ unsubscribe() {} }),
+          subscribe: (to: Record<string, (event: unknown) => void>) => {
+            server.events.add(to);
+            return { unsubscribe: () => void server.events.delete(to) };
+          },
           addMessage(message: Message) {
             this.messages = [...this.messages, message];
           },
@@ -254,6 +273,8 @@ beforeEach(async () => {
     refuse: '',
     seesImages: true,
     slow: false,
+    breaks: false,
+    replay: [],
     approvals: [],
   });
   server.threads.clear();
@@ -318,6 +339,36 @@ describe('a draft', () => {
     await open('first');
     await open('second');
     expect(composer().value).toBe('Edited question');
+  });
+});
+
+describe('an error', () => {
+  const shownError = () =>
+    view.root
+      .findAll((node) => node.props.role === 'alert')
+      .flatMap((node) => node.findAllByType('span'))
+      .map((node) => node.children.join(''))
+      .join('');
+
+  it('of an earlier turn does not come back when the chat is opened', async () => {
+    server.replay = ['onRunStartedEvent', 'onRunErrorEvent'];
+    await open('second');
+    expect(shownError()).toContain('401 Old error.');
+    server.replay.push('onRunStartedEvent', 'onRunFinishedEvent');
+    await open('first');
+    expect(shownError()).toBe('');
+  });
+
+  it('is not shown when only the line broke: the reply comes by itself', async () => {
+    server.breaks = true;
+    await type('Do it');
+    await send();
+    expect(shownError()).toBe('');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    expect(transcript()).toBe('Do it | Finished anyway');
+    expect(composer().value).toBe('');
   });
 });
 

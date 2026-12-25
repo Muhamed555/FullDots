@@ -224,6 +224,8 @@ export interface ShortenRequest {
   messages: Messages;
   /** What this turn answers: the approval, hand-off or question whose request must stay whole. */
   ref?: string;
+  /** How much the model can read at once, when that is known. */
+  contextTokens?: number;
   signal: AbortSignal;
 }
 
@@ -247,7 +249,7 @@ export class ChatSummaries {
   /** The messages to send. Writes or extends the summary first when they are over the limit. */
   async shorten(request: ShortenRequest): Promise<Messages> {
     const { messages, threadId, signal } = request;
-    const { limitTokens } = this.deps;
+    const limitTokens = this.limitFor(request);
     if (!limitTokens) return messages;
     let { summary, from } = this.covered(threadId, messages);
     const full = this.deps.expand(threadId, messages);
@@ -278,6 +280,11 @@ export class ChatSummaries {
     ]);
   }
 
+  /** Half of what a small model can read: its instructions, its tools and the answer need the rest. */
+  private limitFor({ contextTokens = Infinity }: ShortenRequest): number {
+    return Math.min(this.deps.limitTokens, contextTokens / 2);
+  }
+
   /** The stored summary and the index of the first message it does not cover. */
   private covered(
     threadId: string,
@@ -292,16 +299,14 @@ export class ChatSummaries {
   }
 
   /** Moves the summary forward to `cut`, one part at a time. Each part is stored when it is done. */
-  private async extend(
-    { dot, threadId, messages, signal }: ShortenRequest,
-    full: Messages,
-    cut: number,
-  ) {
+  private async extend(request: ShortenRequest, full: Messages, cut: number) {
     const { deps } = this;
+    const { dot, threadId, messages, signal } = request;
+    const limitTokens = this.limitFor(request);
     let { summary, from } = this.covered(threadId, messages);
-    const partTokens = deps.limitTokens * PART_SHARE;
+    const partTokens = limitTokens * PART_SHARE;
     const summaryTokens = Math.min(
-      deps.limitTokens * SUMMARY_SHARE,
+      limitTokens * SUMMARY_SHARE,
       SUMMARY_MAX_TOKENS,
     );
     const author = deps.authorName(threadId);
