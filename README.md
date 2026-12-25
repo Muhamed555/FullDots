@@ -13,7 +13,7 @@
 
 AI coworkers with their own roles, tools and computers. They run on your machine, use any model, and ask before anything risky.
 
-[![Version 2.7.0](https://img.shields.io/badge/version-2.7.0-4f46e5.svg)](docs/CHANGELOG.md)
+[![Version 2.8.0](https://img.shields.io/badge/version-2.8.0-4f46e5.svg)](docs/CHANGELOG.md)
 [![CI](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml/badge.svg)](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933.svg)
@@ -30,7 +30,7 @@ AI coworkers with their own roles, tools and computers. They run on your machine
 
 <sub>Free and open source. The download buttons open the latest release: take the <code>.msi</code> for Windows, <code>arm64.dmg</code> (Apple silicon) or <code>x64.dmg</code> (Intel) for a Mac, and <code>.deb</code> for Linux.</sub>
 
-[Run it in your browser](#run-it-in-your-browser) · [What's new](#whats-new-in-26) · [Features](#features) · [Documentation](#documentation)
+[Run it in your browser](#run-it-in-your-browser) · [What's new](#whats-new-in-28) · [Features](#features) · [Documentation](#documentation)
 
 </div>
 
@@ -58,6 +58,14 @@ Each **Dot** is a coworker with a role, a model, the tools you grant it and, if 
 
 > [!NOTE]
 > FullDots is built for a single owner: there are no user accounts or shared workspaces. It started as a fork of [CopilotKit OpenDots](https://github.com/CopilotKit/OpenDots); see [FullDots and OpenDots](#fulldots-and-opendots).
+
+## What's new in 2.8
+
+- **Replies that say what happened.** Cut off, blocked or empty: the chat tells you. If the connection breaks, the reply comes back by itself.
+- **Errors you can act on.** No credit, a wrong key or a chat too long for the model, in plain words.
+- **Code, formulas and diagrams** are drawn in the chat, and Arabic and Hebrew run from the right.
+- **A new Dot from one sentence.** Say what it should do, or start from a ready-made one.
+- **A Store that gets you to the end.** Connectors offer the sign-in they need, and a skill can come from a GitHub link.
 
 ## What's new in 2.7
 
