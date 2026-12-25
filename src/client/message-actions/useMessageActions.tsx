@@ -1,6 +1,7 @@
 // Wires the message actions of one open chat: pins (loaded per conversation), branch, edit and
 // resend (a branch at the message before, with the text waiting in the branch's composer), retry
 // (handed back to the chat, which owns the running turn) and copy.
+import { reducedMotion } from '../look';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Message } from '@ag-ui/core';
 import type { Conversation } from '../../shared/types';
@@ -35,10 +36,9 @@ export function jumpToMessage(messageId: string) {
   if (!element) return;
   const folded = element.closest('details');
   if (folded) folded.open = true;
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   element.scrollIntoView({
     block: 'center',
-    behavior: still ? 'auto' : 'smooth',
+    behavior: reducedMotion() ? 'auto' : 'smooth',
   });
   element.classList.remove('is-flash');
   // Restart the highlight when the same message is chosen twice.

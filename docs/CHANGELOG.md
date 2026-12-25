@@ -15,12 +15,15 @@ A new way around FullDots. Chats work like a messenger, everything about a Dot i
 
 What works differently from the start:
 
+- **A Dot works until it is done or you press Stop.** A long job can use many tokens. To keep the limits of 2.5, set `AGENT_TURN_TIMEOUT=90`, `AGENT_MAX_STEPS=8`, `TASK_TIMEOUT=90` and `DELEGATION_TIMEOUT=300` in `.env`.
 - **Web search no longer opens a Dot's computer.** To search in the computer's browser first, as before, set `WEB_SEARCH_PROVIDER=browser`.
 - **The computer panel does not open by itself.** The steps show in the chat, and the computer has a page of its own.
 - **Scheduled and activity** is now **Flows**, and Settings is a page instead of a dialog.
 
 ### Added
 
+- **Connect a model on the first page.** Sign in with ChatGPT to use your own Plus or Pro plan, or with OpenRouter, without copying a key. Ollama and LM Studio are found when they run on your computer, and a pasted key finds its provider. Then choose a model and start. Settings → Models has the same sign-in ([`docs/MODELS.md`](MODELS.md#the-first-start)).
+- **OpenCode Zen** is a provider.
 - **Pictures in the chat.** Ask a Dot for pictures and it shows them, with a viewer to go through them, instead of a list of links.
 - **Steps.** What a Dot thinks and the tools it uses show as one list of steps while it works, and fold away when the reply starts.
 - **Retry** is also on the latest reply.
@@ -28,22 +31,45 @@ What works differently from the start:
 - **Flows** draws every schedule and trigger as one line, from what starts it to the Dot and what it does, with its last runs. It takes the place of Scheduled and activity.
 - **Library** shows the pages and files of all Spaces together, with a look inside pictures and text files.
 - **Chats like a messenger.** A Dot's row shows what was said last and when, and marks replies you have not seen. The chats you open are tabs along the top until you close them, with messages in the Dot's colour and dates between them.
+- **New replies, in order.** Dots with something new are at the top of the list, with a count, and the Chats icon shows how many wait. Show only those with **Unread**, mark a chat as read or unread by hand, or mark all as read.
+- **Catch up** opens the new replies one after another, with **Alt+U** or its button, until you are all caught up.
+- **Threads** lists every chat with every Dot: first what needs you, then new replies, work that is running, and the rest by day. A line at the top gives new work to any Dot.
+- **Schedule** shows a week of your Dots: what ran and how it ended, what runs next, and your reminders.
+- **Find a Dot or a chat** at the top of the list, and hide a Dot you rarely use.
+- **Your own rail.** **More** lists every place, and its pins decide which stay on the rail. In a low window the rest move into it. **Help** has what is new, the guides and the shortcuts.
+- **Settings, complete.** Pages in three groups, with a field that finds a setting by words such as "telegram" or "theme":
+  - **Appearance:** the theme, six accent colours, calm motion, and the text size and width of chats, with a chat to see it on.
+  - **Notifications:** choose which of the seven kinds may show on your screen.
+  - **Keyboard:** send with Enter or Ctrl+Enter, and every shortcut in one list.
+  - **Voice:** calls, and what turns voice messages into text (it was under Channels).
+  - **App and updates,** in FullDots Desktop: check for an update, open at login, keep running in the tray, and keep the computer awake for your flows.
+  - **Data:** what is in FullDots, its folder or how to back it up, import, and a button that puts the look and lists back.
 - **More ways to start a chat:** with any Dot from the arrow beside **New chat**, with **+** or **Alt+N**, or as a copy of the chat you are in.
 - **About a Dot.** Click the open Dot for everything about it in a panel beside the chat, and change it there.
 - **The provider and model** of the open Dot, with its thinking effort, are in the strip along the top. The list starts with the provider you chose in Settings.
 - **HTML files run live** in a sandbox that cannot reach FullDots, your data or the network. You can let one load styles, scripts and pictures from the web.
 - **Word and Excel files** open in FullDots. Tables have a search box and understand semicolons, and source code files show as text.
 - **Store** brings connectors, skills, prompts and ready-made Dots and teams together.
+- **An `.msi` installer for Windows**, beside `Setup.exe`. It installs for you only, needs no administrator, and updates itself in the same way.
+- **New start and update screens.** FullDots starts with a Dot in a moving ring, a different one from time to time. Installing has one too, and an update shows its download, its installation and the first start of the new version.
 
 ### Changed
 
-- **A new way around.** Every place is an icon on the left that never moves, and the column beside it follows the page. Pages open at once and keep what you were doing, and Back and Forward work. Settings is a page instead of a dialog. With the sidebar closed, only the places are left.
+- **Dots work until they are done or you press Stop.** A turn no longer ends after 90 seconds or 8 steps, a scheduled run after 90 seconds, or handed-over work after 5 minutes. You can still set limits ([`docs/SETUP.md`](SETUP.md#work-limits-and-per-dot-models)).
+- **Longer replies.** A model may write 8,192 tokens in one reply instead of 2,200, so a long page is not cut off.
+- **A new way around.** Every place is an icon on the left, and the column beside it follows the page. Pages open at once and keep what you were doing, and Back and Forward work. Settings is a page instead of a dialog. With the sidebar closed, only the places are left.
 - **The computer is a page of its own.** Its button opens it and starts it. It no longer shares a panel with files, and no longer opens by itself.
 - **Dots use their computer only when a task needs one.** Web search no longer opens the computer's browser first; it does so only when DuckDuckGo refuses to answer, or with `WEB_SEARCH_PROVIDER=browser`.
+- **Dots look alive everywhere.** The eyes of every idle Dot, not only the large ones, follow your pointer and the box you type in. When you rest, each looks around and blinks in its own time.
 - **A calmer chat.** A slim header, a message box with its buttons inside, text that fades in as it is written, and the shape of a chat while it loads.
 
 ### Fixed
 
+- A Dot checked a page again and again in the same reply in which it made it, before any answer could reach it.
+- `</thoughts>` showed in replies of some DeepSeek models.
+- A scheduled run that was cut off by a crash is free again within three minutes, however long it may run.
+- The desktop app showed Electron's icon in the taskbar when started with `npm run desktop`.
+- **Delete provider** in Settings → Models did nothing but show “Use application/json.”
 - The model shown for a Dot stayed the old one after you chose another default in Settings.
 - Tables broke words in the middle in narrow columns.
 - A finished reply listed a tool before the thought that led to it.

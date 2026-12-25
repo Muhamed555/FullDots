@@ -3,6 +3,7 @@ import {
   Check,
   CircleAlert,
   KeyRound,
+  LogIn,
   Monitor,
   Search,
   Server,
@@ -53,7 +54,8 @@ export async function providerRequest<T>(
     method,
     headers: {
       ...authHeaders(),
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      // The server wants it on everything but a GET, a DELETE without a body too.
+      ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -108,6 +110,11 @@ export function presetCaption(preset: ModelPreset): Caption {
   if (preset.id === 'custom')
     return { label: 'Any compatible server', icon: Server };
   if (preset.local) return { label: 'Runs on this computer', icon: Monitor };
+  if (preset.signIn)
+    return {
+      label: preset.signIn === 'only' ? 'Sign in' : 'Sign in or API key',
+      icon: LogIn,
+    };
   return { label: 'API key', icon: KeyRound };
 }
 
@@ -132,6 +139,12 @@ export function providerStatus(
   count?: number,
 ): ProviderStatus {
   if (!view.enabled) return { tone: 'neutral', label: 'Disabled' };
+  if (preset?.signIn === 'only' && !view.key.set)
+    return {
+      tone: 'warn',
+      label: 'Signed out',
+      detail: 'Your sign-in has ended. Sign in again.',
+    };
   if (view.key.kind !== 'none' && !view.key.set)
     return {
       tone: 'warn',
@@ -393,8 +406,8 @@ export function ModelProviderGallery({
         <div className="cg-titles">
           <h3 className="cg-title">Models</h3>
           <p className="cg-subtitle">
-            Bring your own keys. Keys are encrypted on this computer and never
-            shown again.
+            Sign in, or bring your own keys. Keys are encrypted on this computer
+            and never shown again.
           </p>
         </div>
         <div className="cg-tools">

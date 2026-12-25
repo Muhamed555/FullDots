@@ -5,7 +5,9 @@ export type NavView =
   | 'tasks'
   | 'memories'
   | 'space'
+  | 'threads'
   | 'inbox'
+  | 'schedule'
   | 'mission'
   | 'team'
   | 'library'
@@ -16,9 +18,11 @@ export type NavView =
 
 /** The pages with a link of their own. A Space and a team have an id in theirs. */
 export const PAGE_HASHES = {
+  threads: '#/threads',
   inbox: '#/inbox',
   mission: '#/mission',
   tasks: '#/flows',
+  schedule: '#/schedule',
   library: '#/library',
   usage: '#/usage',
   memories: '#/memories',

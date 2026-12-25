@@ -15,6 +15,11 @@ type Chunk = BaseEvent & {
   delta?: string;
 };
 
+/** Some models, such as DeepSeek's, write the end of a thought at the start of their text. */
+const THOUGHT_ENDS = ['</think>', '</thinking>', '</thought>', '</thoughts>'];
+const LEADING_THOUGHT_ENDS =
+  /^(\s*<\s*\/\s*(think|thinking|thought|thoughts)\s*>)+/;
+
 export class TurnMessages {
   /** The id the runtime uses for the whole run. Learned from the first event that carries it. */
   private base?: string;
@@ -25,6 +30,8 @@ export class TurnMessages {
   private afterTools = false;
   /** The current message already has text. */
   private shown = false;
+  /** The start of a message that may still become the end of a thought. */
+  private held = '';
 
   /** Rewrites one runtime event. It returns nothing for text that would only add blank space. */
   map(event: BaseEvent): BaseEvent[] {
@@ -39,6 +46,7 @@ export class TurnMessages {
     if (event.type === EventType.TOOL_CALL_START) {
       this.base ??= chunk.parentMessageId;
       this.segment ??= this.base;
+      this.held = '';
       if (chunk.parentMessageId !== this.base || !this.segment) return [event];
       this.afterTools = true;
       return [{ ...chunk, parentMessageId: this.segment } as BaseEvent];
@@ -49,6 +57,7 @@ export class TurnMessages {
   /** Text of our own, always in a message of its own, for example why a turn was cut short. */
   notice(text: string): BaseEvent[] {
     this.base ??= randomUUID();
+    this.held = '';
     if (this.shown || this.afterTools) this.afterTools = true;
     return this.text({
       type: EventType.TEXT_MESSAGE_CHUNK,
@@ -72,8 +81,13 @@ export class TurnMessages {
     if (!startsMessage)
       return [{ ...chunk, messageId: this.segment } as BaseEvent];
     // Leading blank space would make an empty-looking bubble, or one that starts with a gap.
-    const delta = chunk.delta.trimStart();
-    if (!delta) return [];
+    const delta = (this.held + chunk.delta)
+      .replace(LEADING_THOUGHT_ENDS, '')
+      .trimStart();
+    // shortcut: a message that is only "<" or a cut-off "</think" is not shown; it says nothing.
+    const bare = delta.replace(/\s/g, '');
+    this.held = THOUGHT_ENDS.some((end) => end.startsWith(bare)) ? delta : '';
+    if (!delta || this.held) return [];
     if (this.afterTools) this.nextSegment();
     this.shown = true;
     return [{ ...chunk, messageId: this.segment, delta } as BaseEvent];

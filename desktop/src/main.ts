@@ -10,6 +10,7 @@ import {
   dialog,
   ipcMain,
   Notification,
+  powerSaveBlocker,
   shell,
   type Tray,
 } from 'electron';
@@ -17,14 +18,22 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import started from 'electron-squirrel-startup';
-import type { DesktopUpdate } from '../../src/shared/desktop-bridge';
+import type {
+  DesktopChoices,
+  DesktopUpdate,
+} from '../../src/shared/desktop-bridge';
 import { IPC, type BootState } from './ipc';
 import { chooseProfile, resolvePaths } from './main/app-paths';
 import { findBrowser } from './main/browser-finder';
 import { syncComputerKit } from './main/computer-kit';
 import { attachContextMenu } from './main/context-menu';
 import { createLog } from './main/log';
-import { HIDDEN_ARGUMENT } from './main/login-item';
+import {
+  HIDDEN_ARGUMENT,
+  loginItemSupported,
+  opensAtLogin,
+  setOpensAtLogin,
+} from './main/login-item';
 import { installMenu } from './main/menu';
 import { startPageReader, type PageReader } from './main/page-reader';
 import {
@@ -45,6 +54,7 @@ import { SettingsStore } from './main/settings';
 import { createTray } from './main/tray';
 import { createUpdates } from './main/updates';
 import {
+  appIcon,
   applyChrome,
   asThemeReport,
   createMainWindow,
@@ -73,10 +83,17 @@ function main(): void {
 
   let window: BrowserWindow | undefined;
   let tray: Tray | undefined;
+  let refreshTray: (() => void) | undefined;
   let server: RunningServer | undefined;
   let pageReader: PageReader | undefined;
   let appOrigin: string | undefined;
-  let boot: BootState = { phase: 'starting' };
+  // The first start of a new version says so; a retry after that is an ordinary start.
+  const { lastVersion } = settings.value;
+  let boot: BootState =
+    lastVersion && lastVersion !== VERSION
+      ? { phase: 'starting', updatedTo: VERSION }
+      : { phase: 'starting' };
+  if (lastVersion !== VERSION) settings.update({ lastVersion: VERSION });
   let launching = false;
   let quitting = false;
 
@@ -128,7 +145,7 @@ function main(): void {
   const launch = async () => {
     if (launching || server) return;
     launching = true;
-    setBoot({ phase: 'starting' });
+    if (boot.phase !== 'starting') setBoot({ phase: 'starting' });
     showBoot();
     try {
       // For work on the shell itself: use a server that is already running (`npm run dev`).
@@ -247,6 +264,19 @@ function main(): void {
     !tray.isDestroyed() &&
     (settings.value.keepRunning ?? process.platform === 'win32');
 
+  let awake: number | undefined;
+  const applyKeepAwake = () => {
+    if (awake !== undefined) powerSaveBlocker.stop(awake);
+    awake = settings.value.keepAwake
+      ? powerSaveBlocker.start('prevent-app-suspension')
+      : undefined;
+  };
+  const choices = (): DesktopChoices => ({
+    openAtLogin: loginItemSupported() ? opensAtLogin() : null,
+    keepRunning: tray && !tray.isDestroyed() ? keepRunning() : null,
+    keepAwake: !!settings.value.keepAwake,
+  });
+
   const openWindow = () => {
     if (window && !window.isDestroyed()) {
       if (window.isMinimized()) window.restore();
@@ -311,10 +341,20 @@ function main(): void {
     version: VERSION,
     log,
     onChange: (update: DesktopUpdate) => send(IPC.updateChanged, update),
-    beforeInstall: async () => {
+    beforeInstall: async (version) => {
       quitting = true;
       settings.flush();
-      await stopServer();
+      setBoot({ phase: 'updating', version });
+      showBoot();
+      // Long enough to be read: stopping the server can take no time at all.
+      await Promise.all([
+        stopServer(),
+        new Promise((resolve) => setTimeout(resolve, 1800)),
+      ]);
+    },
+    onStuck: () => {
+      quitting = false;
+      fail('The update could not be installed. Try again to open FullDots.');
     },
   });
 
@@ -387,6 +427,23 @@ function main(): void {
     IPC.updateInstall,
     fromApp(() => updates.install()),
   );
+  ipcMain.handle(IPC.choicesGet, fromApp(choices));
+  ipcMain.handle(IPC.choicesSet, (event, payload: unknown) =>
+    fromApp(() => {
+      const next = (payload ?? {}) as Partial<Record<string, unknown>>;
+      if (typeof next.openAtLogin === 'boolean')
+        setOpensAtLogin(next.openAtLogin);
+      if (typeof next.keepRunning === 'boolean')
+        settings.update({ keepRunning: next.keepRunning });
+      if (typeof next.keepAwake === 'boolean') {
+        settings.update({ keepAwake: next.keepAwake });
+        applyKeepAwake();
+      }
+      refreshTray?.();
+      return choices();
+    })(event),
+  );
+  ipcMain.handle(IPC.openData, fromApp(openDataFolder));
   ipcMain.handle(
     IPC.bootGet,
     fromBoot(() => boot),
@@ -424,9 +481,11 @@ function main(): void {
   });
 
   void app.whenReady().then(() => {
+    if (!app.isPackaged) app.dock?.setIcon(appIcon());
     restrictPermissions(pages);
     installMenu({ checkForUpdates, openDataFolder, openLogs }, VERSION);
-    tray = createTray(
+    applyKeepAwake();
+    const made = createTray(
       {
         open: openWindow,
         openInBrowser: () => {
@@ -440,6 +499,8 @@ function main(): void {
       },
       VERSION,
     );
+    tray = made?.tray;
+    refreshTray = made?.refresh;
     // Started at sign-in: stay in the tray until asked for, when there is one.
     if (!(process.argv.includes(HIDDEN_ARGUMENT) && keepRunning()))
       openWindow();

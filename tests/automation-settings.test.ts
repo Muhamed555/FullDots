@@ -34,7 +34,7 @@ it('reads the team depth, 2 by default and at most 5', () => {
 });
 
 it('reads the delegation timeout and the result batch window', () => {
-  expect(readLimits({}).delegationTimeoutMs).toBe(300_000);
+  expect(readLimits({}).delegationTimeoutMs).toBe(NO_TIME_LIMIT_MS);
   expect(readLimits({ DELEGATION_TIMEOUT: '600' }).delegationTimeoutMs).toBe(
     600_000,
   );

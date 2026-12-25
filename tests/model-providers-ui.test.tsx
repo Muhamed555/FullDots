@@ -253,7 +253,7 @@ describe('Models gallery', () => {
     const html = render();
     expect(html).toContain('>Models</h3>');
     expect(html).toContain(
-      'Bring your own keys. Keys are encrypted on this computer and never shown again.',
+      'Sign in, or bring your own keys. Keys are encrypted on this computer and never shown again.',
     );
     expect(html).toContain('Default model');
     expect(html).toContain('Default (from .env) · deepseek/deepseek-v4');
@@ -306,7 +306,9 @@ describe('Models gallery', () => {
       modelPresets.length,
     );
     expect(html.match(/API key</g)?.length).toBe(
-      modelPresets.filter((p) => !p.local && p.id !== 'custom').length,
+      modelPresets.filter(
+        (p) => !p.local && p.id !== 'custom' && p.signIn !== 'only',
+      ).length,
     );
     expect(html.match(/Runs on this computer</g)).toHaveLength(2);
     expect(html.match(/Any compatible server</g)).toHaveLength(1);
@@ -1360,5 +1362,23 @@ describe('Settings and Dot dialogs', () => {
     expect(html).toContain('Settings → Models');
     expect(html).not.toContain('<datalist');
     expect(html).not.toContain('list="dot-model-options"');
+  });
+});
+
+describe('requests', () => {
+  it('names its content type on a DELETE, which the server asks for', async () => {
+    const sent: RequestInit[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent.push(init);
+      return new Response(null, { status: 204 });
+    });
+    try {
+      await providerRequest('/model-providers/x', 'DELETE');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sent[0]!.headers).toMatchObject({
+      'Content-Type': 'application/json',
+    });
   });
 });

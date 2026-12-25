@@ -346,7 +346,7 @@ export interface ConversationSummary extends Conversation {
   handedBy?: { threadId: string; dotId: string };
   /** A turn is running in it right now. */
   running?: boolean;
-  /** What was said last, on the newest chat of each Dot. */
+  /** What was said last, on the newest chat of each Dot and the newest chats of all. */
   preview?: string;
 }
 export interface CallReceipt {

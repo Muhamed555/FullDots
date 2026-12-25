@@ -1063,10 +1063,15 @@ describe('Settings and Store tabs', () => {
     expect(html).toContain('role="tablist"');
     const labels = [
       'General',
+      'Appearance',
+      'Notifications',
+      'Keyboard',
+      'Voice',
       'Models',
       'Computers',
       'Channels',
       'Private names',
+      'Data',
       'Import',
       'About',
     ];

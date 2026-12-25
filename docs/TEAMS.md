@@ -58,7 +58,7 @@ The lanes read `GET /api/conversations/:id/delegations/progress` (owner only) an
 
 ## Time limit
 
-A teammate's turn on handed-over work may take `DELEGATION_TIMEOUT` seconds (default 300) instead of the usual `AGENT_TURN_TIMEOUT` (90 seconds plus grace). Shortly before the limit it is asked to wrap up; at the limit it stops and the Dot that asked receives what it has, with a note that it ran out of time. Other turns keep their usual limits.
+A teammate's turn on handed-over work has no time limit; you can stop it from its lane. To set one, use `DELEGATION_TIMEOUT` (seconds), which counts there instead of `AGENT_TURN_TIMEOUT`. Shortly before the limit it is asked to wrap up; at the limit it stops and the Dot that asked receives what it has, with a note that it ran out of time. Other turns keep their usual limits.
 
 ## Speed check
 
@@ -217,7 +217,7 @@ Rules to know about:
 | Variable                 | Default | Purpose                                                                  |
 | ------------------------ | ------- | ------------------------------------------------------------------------ |
 | `TEAM_MAX_DEPTH`         | 2       | How many hand-offs may chain (1 to 5).                                   |
-| `DELEGATION_TIMEOUT`     | 300     | Seconds a teammate's turn on handed-over work may take (0 = no limit).   |
+| `DELEGATION_TIMEOUT`     | 0       | Seconds a teammate's turn on handed-over work may take (0 = no limit).   |
 | `TEAM_RESULT_BATCH_MS`   | 1500    | Milliseconds one turn's results wait for each other (0 to 60000).        |
 | `BACKGROUND_CONCURRENCY` | 4       | Background tasks, hand-offs included, running at once on different Dots. |
 | `TEAM_RELAY_MAX`         | 4       | Dot turns in a row in a group chat without your message (1 to 20).       |

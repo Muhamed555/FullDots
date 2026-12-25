@@ -406,6 +406,18 @@ it('records the time-limit notice as the final message of the turn, so a schedul
   expect(f.runner.getThreadMessages('thread').at(-1)?.role).toBe('assistant');
 });
 
+it('works on for as many steps as a task takes when no limit is set', async () => {
+  const pages = Array.from({ length: 40 }, (_, n) => () => createPage(`${n}`));
+  const f = setup({
+    replies: [...pages, () => text('Forty pages are ready.')],
+  });
+  const events = await f.run();
+  expect(f.requests).toHaveLength(41);
+  expect(f.requests[40].tools?.length).toBeGreaterThan(0);
+  expect(chunks(events).at(-1)?.delta).toBe('Forty pages are ready.');
+  expect(events.at(-1)?.type).toBe(EventType.RUN_FINISHED);
+});
+
 it('sets no timer at all when the turn has no time limit', async () => {
   const delays: unknown[] = [];
   const original = globalThis.setTimeout;
@@ -457,7 +469,7 @@ it('teaches the model to work through the page it gets back, and offers the sele
     'Use computer_select for dropdowns',
     'more than twice',
     'owner has taken control',
-    'last one is kept for your summary',
+    'there is no limit on steps',
     'what is left',
   ])
     expect(prompt).toContain(expected);

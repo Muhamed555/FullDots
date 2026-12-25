@@ -709,6 +709,7 @@ describe('error handling', () => {
         test: () => Promise.reject(new Error(`boom ${ENV_KEY}`)),
         setModelImages: (pid, m, img) => registry.setModelImages(pid, m, img),
         allModelImages: () => registry.allModelImages(),
+        nearby: () => registry.nearby(),
       }),
     });
     const { id } = await create();
@@ -734,6 +735,7 @@ describe('error handling', () => {
         },
         setModelImages: (pid, m, img) => registry.setModelImages(pid, m, img),
         allModelImages: () => registry.allModelImages(),
+        nearby: () => registry.nearby(),
       }),
     });
     const { id } = await create();

@@ -40,12 +40,12 @@ export function speechModelIn(
 ): SpeechModel {
   if (!speech)
     throw new SpeechError(
-      'I cannot listen to voice messages yet. Choose what turns them into text in FullDots, under Settings → Channels → Voice messages. It can run on your own computer.',
+      'I cannot listen to voice messages yet. Choose what turns them into text in FullDots, under Settings → Voice. It can run on your own computer.',
     );
   // Without this check another provider would take its place, and get the recording.
   if (!models.get(speech.providerId)?.enabled)
     throw new SpeechError(
-      'The provider for voice messages is gone or turned off. Choose another one in FullDots, under Settings → Channels → Voice messages.',
+      'The provider for voice messages is gone or turned off. Choose another one in FullDots, under Settings → Voice.',
     );
   return speech;
 }

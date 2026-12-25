@@ -40,7 +40,7 @@ What lives in `desktop/` is only what a browser tab cannot do:
 | `src/main/menu.ts`          | The application menu and its keyboard shortcuts.                            |
 | `src/main/permissions.ts`   | Microphone, notifications and clipboard for FullDots' own pages only.       |
 | `src/preload.ts`            | `window.fulldotsDesktop`, and `data-desktop` on `<html>`.                   |
-| `index.html`, `renderer.ts` | The boot screen, and the screen shown when the server cannot start.         |
+| `index.html`, `renderer.ts` | The boot screen: starting, updating, and when the server cannot start.      |
 | `resources/server-host.mjs` | Lets the shell ask the server to stop cleanly on every platform.            |
 | `scripts/stage-server.mjs`  | Collects the server build and only the files it imports, for packaging.     |
 | `forge.config.mts`          | Packaging, installers and signing.                                          |
@@ -53,8 +53,9 @@ The web app knows about the desktop in a few small places, all of which do nothi
   own adds to the page: the strip along the top drags the window, and its buttons keep clear of
   the system's. The look itself (frame, rail, panel) is `src/client/shell.css` and is the same in
   a browser.
+- [`src/client/loader`](../src/client/loader): the loader, used by the boot screen and the web app.
 - [`src/client/desktop/DesktopUpdateNotice.tsx`](../src/client/desktop/DesktopUpdateNotice.tsx):
-  the "update is ready" notice.
+  the notice for an update that is downloading or ready.
 
 The server has two settings for it: `CLIENT_DIR`, the folder of the built web client, because
 the desktop server's working directory is the person's data folder; and
@@ -110,9 +111,16 @@ the platform you are on, in `desktop/out/make`:
 
 | Platform | Result                                                                     |
 | -------- | -------------------------------------------------------------------------- |
-| Windows  | `FullDots-x.y.z-Setup.exe` (Squirrel)                                      |
+| Windows  | `FullDots-x.y.z-Setup.exe` (Squirrel) and `FullDots-x.y.z.msi` (WiX)       |
 | macOS    | `FullDots-x.y.z-<arch>.dmg`, and a `.zip` for the updater                  |
 | Linux    | `.deb`. An `.rpm` too with `--targets=rpm`, where `rpm` is older than 4.20 |
+
+The `.msi` needs the [WiX Toolset 3](https://github.com/wixtoolset/wix3/releases) (3.14), which the
+release runner has. Without it, only `Setup.exe` is made. The `.msi` carries `Setup.exe` and runs
+it (`resources/msi.wxs`), so both install the same app, which updates in the same way.
+
+What the installers show (`assets/installer`) is drawn from the boot screen and committed. After
+changing the loader, run `npm --prefix desktop run installer-art`.
 
 ## One version, one release
 

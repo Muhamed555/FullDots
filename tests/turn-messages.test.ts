@@ -25,3 +25,30 @@ it('gives the tools used after a thought a message of their own', () => {
       .messageId,
   ).toBe('run-2');
 });
+
+it('leaves out the end of a thought that a model wrote into its text', () => {
+  const messages = new TurnMessages();
+  const say = (delta: string) =>
+    messages
+      .map({
+        type: EventType.TEXT_MESSAGE_CHUNK,
+        messageId: 'm',
+        delta,
+      } as never)
+      .map((event) => (event as unknown as { delta: string }).delta)
+      .join('');
+  // As DeepSeek V4 Flash sent it, cut anywhere.
+  expect(
+    ['<', '\n\n/thou', 'ghts>', 'All three are', ' ready.'].map(say),
+  ).toEqual(['', '', '', 'All three are', ' ready.']);
+  expect(say(' Write </think> yourself.')).toBe(' Write </think> yourself.');
+  const other = new TurnMessages();
+  const first = (delta: string) =>
+    other.map({
+      type: EventType.TEXT_MESSAGE_CHUNK,
+      messageId: 'm',
+      delta,
+    } as never);
+  expect(first('<')).toEqual([]);
+  expect(first('b>Bold</b>')).toMatchObject([{ delta: '<b>Bold</b>' }]);
+});

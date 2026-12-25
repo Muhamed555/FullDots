@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import type { ConnectorPreset } from '../shared/connector-presets.js';
 import type { ConnectorAuthStore } from './connector-auth-store.js';
@@ -9,7 +8,7 @@ import {
 } from './connector-oauth.js';
 import type { ConnectorStore } from './connector-store.js';
 import type { ConnectorRegistry } from './connectors.js';
-import { renderCallbackPage } from './oauth-callback-page.js';
+import { callbackPageResponse } from './oauth-callback-page.js';
 
 export interface ConnectorAuthRoutesDeps {
   store: ConnectorStore;
@@ -105,32 +104,14 @@ export function connectorAuthRoutes(deps: ConnectorAuthRoutesDeps) {
   // Registered here, before any catch-all. The provider redirects the owner's browser to it.
   // Never log the query, state, code or any URL from this handler.
   app.get('/connectors/oauth/callback', async (c) => {
-    const nonce = randomBytes(16).toString('base64');
-    const headers = {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
-      'X-Frame-Options': 'DENY',
-      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
-    };
-    const page = (
-      ok: boolean,
-      connectorId: string,
-      message: string,
-    ): Response =>
-      c.body(
-        renderCallbackPage({
-          nonce,
-          ok,
-          connectorId,
-          connectorName: (connectorId && store.get(connectorId)?.name) || '',
-          message: registry.redact(message),
-          appOrigin,
-        }),
-        200,
-        headers,
-      );
+    const page = (ok: boolean, connectorId: string, message: string) =>
+      callbackPageResponse({
+        ok,
+        connectorId,
+        connectorName: (connectorId && store.get(connectorId)?.name) || '',
+        message: registry.redact(message),
+        appOrigin,
+      });
 
     if (!allow())
       return c.text('Too many requests. Try again in a minute.', 429, {

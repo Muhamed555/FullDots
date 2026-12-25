@@ -4,6 +4,17 @@ A model provider is a service that runs the language models your Dots use. FullD
 
 Providers are managed in **Settings → Models**. You can also keep using the variables in `.env`; see [Default (from .env)](#the-built-in-provider-default-from-env).
 
+## The first start
+
+Without a model, the chat page is where you connect one:
+
+- **Continue with ChatGPT** uses your own Plus or Pro plan. See [Sign in with ChatGPT](#sign-in-with-chatgpt).
+- **Continue with OpenRouter** signs in to OpenRouter, which makes a key for FullDots. You do not see or copy it. It is a normal OpenRouter key, so you can set a limit on it or delete it there.
+- **Ollama or LM Studio** shows when it is running on this computer, or on the computer where the FullDots server runs.
+- **Paste an API key.** The start of the key shows which provider it belongs to, where that is clear. FullDots tests it before it is kept.
+
+Then choose a model, or keep the suggested one, and start. **Settings → Models** offers the same sign-in, and everything else on this page.
+
 ## Image input
 
 Open a provider and turn on **Images** beside a model that accepts image input. For a model missing from the list, enter its ID, choose **Image input** and save the setting. It is saved separately for each provider and model, including the built-in provider. It does not change the provider's key.
@@ -96,9 +107,11 @@ Presets list the base URL and the key for each provider. The base URL is the add
 | Provider                   | Base URL                                                  | Key        | Notes                                                                                                                                                                                                       |
 | -------------------------- | --------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | OpenAI                     | `https://api.openai.com/v1`                               | Required   | Sends `max_completion_tokens`. Reasoning models reject `max_tokens`.                                                                                                                                        |
+| ChatGPT                    | `https://api.openai.com/v1`                               | Sign in    | Your ChatGPT Plus or Pro plan. See [Sign in with ChatGPT](#sign-in-with-chatgpt).                                                                                                                           |
 | Anthropic                  | `https://api.anthropic.com/v1`                            | Required   | Claude through Anthropic's OpenAI compatibility layer. Anthropic describes this layer as mainly for testing. Temperature is capped at 1. Add a workspace ID only if your key belongs to several workspaces. |
 | Google Gemini              | `https://generativelanguage.googleapis.com/v1beta/openai` | Required   | Uses Google's OpenAI-compatible endpoint, which Google still marks as beta.                                                                                                                                 |
 | OpenRouter                 | `https://openrouter.ai/api/v1`                            | Required   | Many models from many labs with one key. Model ids contain a slash, such as `vendor/model-name`. FullDots sends no attribution headers.                                                                     |
+| OpenCode Zen               | `https://opencode.ai/inference/openai/v1`                 | Required   | GPT, Grok, Kimi, GLM and others. Its Claude and Gemini models use another API and its free models work only in OpenCode, so FullDots does not list them.                                                    |
 | Groq                       | `https://api.groq.com/openai/v1`                          | Required   | Fast hosted open-weight models, such as `llama-3.3-70b-versatile`. Sends `max_completion_tokens`.                                                                                                           |
 | Mistral                    | `https://api.mistral.ai/v1`                               | Required   | Mistral and Codestral models. Models that think work too; FullDots shows the thinking apart from the reply and does not send it back.                                                                       |
 | DeepSeek                   | `https://api.deepseek.com`                                | Required   | No `/v1` in the base URL. FullDots turns DeepSeek's thinking mode off in each request, because with tools it needs all earlier thinking back.                                                               |
@@ -117,9 +130,20 @@ Some details apply to all providers:
 - **Key prefixes.** Each preset shows the usual key prefix, such as `sk-` for OpenAI or `gsk_` for Groq. This is only a hint. A key that does not match still saves.
 - **Perplexity** is not listed. Its Sonar chat completions API ended support on September 27, 2026. To use Perplexity models, add OpenRouter and pick a `perplexity/` model.
 
+### Sign in with ChatGPT
+
+OpenAI offers [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) to open-source apps that run on your own computer. The Dots then work on your ChatGPT plan, with its limits, and there is no API bill.
+
+- **Where it works.** Only where you open FullDots at `localhost` or `127.0.0.1`, which includes FullDots Desktop. For FullDots on a server, use an API key: OpenAI does not allow it there.
+- **What FullDots gets.** Your account's name and e-mail address, and leave to use the plan. It cannot see your ChatGPT chats.
+- **What is kept.** The sign-in, encrypted like a key. FullDots renews it by itself. After 30 days without use, sign in again.
+- **To end it,** delete the provider. FullDots also ends the sign-in at OpenAI.
+- **When the plan is used up,** the Dot says so. [Your usage](https://chatgpt.com/settings/usage) shows it, and a [second model](#a-second-model-for-outages) can take over.
+- **What does not work with it.** Voice messages and calls: they need an API key.
+
 ### OpenAI's Responses API
 
-OpenAI's newer models, such as GPT-6 Astra, take tools only through the Responses API, and a Dot always has tools. When a model refuses the chat API and names the Responses API as the way, FullDots asks it there with the same key at the same base URL, in the same turn. It remembers this until the server restarts, so the refused request happens once for each model. There is no list of model names, so this also works for later models and for a custom provider that passes requests on to OpenAI.
+OpenAI's newer models, such as GPT-6 Astra, take tools only through the Responses API, and a Dot always has tools. When a model refuses the chat API and names the Responses API as the way, FullDots asks it there with the same key at the same base URL, in the same turn. It remembers this until the server restarts, so the refused request happens once for each model. For OpenAI there is no list of model names, so this also works for later models and for a custom provider that passes requests on to OpenAI.
 
 - **Nothing is stored for later use.** The Responses API keeps every response by default. FullDots sends `store: false` with each request.
 - **What the model thought** before it called a tool comes back encrypted. FullDots returns it with the result of the tool, so that the model does not have to think again, and forgets it when the turn ends. It cannot read it and never saves it.

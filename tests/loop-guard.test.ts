@@ -17,9 +17,9 @@ afterEach(() => {
   closers.splice(0).forEach((closer) => closer.close());
 });
 
-function guard() {
+function guard(watched = false) {
   const budget: TurnBudget = {};
-  const middleware = loopGuard(budget);
+  const middleware = loopGuard(budget, watched);
   /** One finished tool call. */
   const call = (
     toolName: string,
@@ -65,6 +65,17 @@ describe('the guard', () => {
     expect(budget.wrapUp).toBeUndefined();
     call('read_space_file', read, same);
     expect(budget.wrapUp).toBe('circles');
+  });
+
+  it('tells the Dot again in a chat, where only the owner ends the turn', () => {
+    const { budget, call, step } = guard(true);
+    let told = 0;
+    for (let n = 0; n < 30; n++) {
+      call('read_space_file', read, same);
+      told += step()?.length ?? 0;
+    }
+    expect(told).toBe(10);
+    expect(budget.wrapUp).toBeUndefined();
   });
 
   it('counts a call between others, so going back and forth is noticed too', () => {
@@ -145,7 +156,7 @@ describe('the guard', () => {
   });
 });
 
-it('ends a real turn with a summary, long before the steps run out', async () => {
+it('ends a real turn that nobody watches with a summary, long before the steps run out', async () => {
   const store = new Store(':memory:');
   const workspace = new WorkspaceStore(':memory:', 'owner');
   closers.push(store, workspace);
@@ -189,7 +200,14 @@ it('ends a real turn with a summary, long before the steps run out', async () =>
     runId: 'run',
     state: {},
     context: [],
-    messages: [{ id: 'u', role: 'user', content: 'Which Spaces are there?' }],
+    messages: [
+      {
+        id: 'u',
+        role: 'user',
+        content: 'Which Spaces are there?',
+        metadata: { source: 'task' },
+      } as never,
+    ],
     tools: [],
     forwardedProps: {},
   };

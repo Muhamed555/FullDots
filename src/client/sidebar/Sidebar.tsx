@@ -7,19 +7,32 @@ import {
 } from 'react';
 import {
   Blocks,
+  Bug,
   BookOpen,
+  CalendarDays,
   ChartNoAxesColumn,
+  CheckCheck,
+  CircleHelp,
   ChevronDown,
   ChevronRight,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  FastForward,
+  Gift,
   Inbox,
   Info,
   LayoutGrid,
   LibraryBig,
+  MailOpen,
   MessageCircle,
+  MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Pause,
   Pencil,
+  Pin,
+  PinOff,
   Play,
   Plus,
   Search,
@@ -31,13 +44,30 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import type { Dot, WorkspaceState } from '../../shared/types';
+import type {
+  ConversationSummary,
+  Dot,
+  WorkspaceState,
+} from '../../shared/types';
 import { Mascot, dotLook } from '../Mascot';
 import { ThreadList } from '../ThreadList';
 import type { ExportAction } from '../conversation-export';
 import type { Dialog } from '../WorkspaceDialog';
-import { chatRecency, chatWhen, latestChat } from './chat-groups';
-import { MOBILE_QUERY, useMediaQuery, useStoredFlag } from './hooks';
+import {
+  chatRecency,
+  chatWhen,
+  filterChats,
+  latestChat,
+  listableChats,
+  newestFirst,
+} from './chat-groups';
+import {
+  MOBILE_QUERY,
+  useMediaQuery,
+  useStoredFlag,
+  useStoredIds,
+  useWindowHeight,
+} from './hooks';
 import { RowMenu } from './RowMenu';
 import type { DotLive } from './useDotLive';
 import '../sidebar.css';
@@ -58,6 +88,13 @@ const COLUMNS: ColumnView[] = [
 ];
 
 const NONE: ReadonlySet<string> = new Set();
+/** Chats a search in the column lists. */
+const FOUND_MAX = 20;
+/** One place on the rail, and everything on it that is not one of the owner's places, in pixels. */
+const PLACE_PX = 42;
+const RAIL_PX = 336;
+const DOCS = 'https://github.com/asasemahmed/FullDots';
+const openLink = (url: string) => window.open(url, '_blank', 'noopener');
 
 /** One icon on the rail. */
 interface Place {
@@ -68,8 +105,8 @@ interface Place {
   icon: LucideIcon;
   badge?: number;
   badgeLabel?: string;
-  /** Amber, like everything else that waits for the owner. */
-  badgeNeeds?: boolean;
+  /** Amber waits for the owner, blue is new; without one it only counts. */
+  badgeTone?: 'needs' | 'new';
 }
 
 export interface SidebarProps {
@@ -108,11 +145,22 @@ export interface SidebarProps {
   onDotInfo?: () => void;
   /** Chats with a reply the owner has not seen. */
   unread?: ReadonlySet<string>;
+  /** Marks chats as read, or as unread. */
+  onMark?: (ids: Iterable<string>, read: boolean) => void;
+  /** Opens the new replies one after another. */
+  onCatchUp?: () => void;
   /** What each Dot is doing right now (useDotLive) and what of it waits for the owner. */
   dotLive?: ReadonlyMap<string, DotLive>;
   /** Named teams, below the Dots. */
   teams?: SidebarTeams;
 }
+
+/** Dots whose name has every word. */
+const filterNames = (dots: Dot[], query: string) =>
+  filterChats(
+    dots.map((dot) => ({ dot, title: dot.name })),
+    query,
+  ).map(({ dot }) => dot);
 
 /** Mission control's "navigate · Pricing" in a few plain words: "Opening website". */
 function stepText(step: string): string {
@@ -141,6 +189,9 @@ function DotRow({
   selectedThread,
   unread,
   onlyUnread,
+  hidden,
+  onHide,
+  onMark,
   onChoose,
   onInfo,
   onNewChat,
@@ -160,6 +211,10 @@ function DotRow({
   unread: ReadonlySet<string>;
   /** Shows the Dot's unread chats and nothing else. */
   onlyUnread: boolean;
+  /** The owner put it out of sight. */
+  hidden: boolean;
+  onHide: () => void;
+  onMark?: SidebarProps['onMark'];
   onChoose: () => void;
   onInfo?: () => void;
   onNewChat: () => void;
@@ -185,9 +240,17 @@ function DotRow({
   const historyId = `sb-history-${dot.id}`;
   // An idle Dot shows what was said last; its role is one click away.
   const line =
-    status.tone === 'idle' ? latest?.preview || status.text : status.text;
+    status.tone !== 'idle'
+      ? status.text
+      : news.length > 1
+        ? `New replies in ${news.length} chats`
+        : news[0] && news[0].id !== latest?.id
+          ? `New reply in “${news[0].title}”`
+          : latest?.preview || status.text;
   return (
-    <li className={`sb-dot-item ${open ? 'open' : ''}`}>
+    <li
+      className={`sb-dot-item ${open ? 'open' : ''} ${news.length ? 'has-news' : ''}`}
+    >
       <div className={`sb-row-wrap sb-dot-row ${active ? 'selected' : ''}`}>
         <button
           type="button"
@@ -209,7 +272,15 @@ function DotRow({
                   : {})}
             />
             {news.length > 0 && (
-              <span className="sb-unread" role="img" aria-label="new reply" />
+              <span
+                className="sb-unread"
+                role="img"
+                aria-label={
+                  news.length > 1 ? `${news.length} new replies` : 'new reply'
+                }
+              >
+                {news.length > 1 && (news.length > 9 ? '9+' : news.length)}
+              </span>
             )}
           </span>
           <span className="sb-dot-text sb-text">
@@ -262,6 +333,20 @@ function DotRow({
               icon: <SquarePen size={14} aria-hidden />,
               onSelect: onNewChat,
             },
+            ...(onMark && news.length
+              ? [
+                  {
+                    id: 'read',
+                    label: 'Mark as read',
+                    icon: <MailOpen size={14} aria-hidden />,
+                    onSelect: () =>
+                      onMark(
+                        news.map((chat) => chat.id),
+                        true,
+                      ),
+                  },
+                ]
+              : []),
             ...(onInfo
               ? [
                   {
@@ -288,6 +373,16 @@ function DotRow({
               ),
               onSelect: () => onTogglePause?.(),
             },
+            {
+              id: 'hide',
+              label: hidden ? 'Show in the list' : 'Hide from the list',
+              icon: hidden ? (
+                <Eye size={14} aria-hidden />
+              ) : (
+                <EyeOff size={14} aria-hidden />
+              ),
+              onSelect: onHide,
+            },
           ]}
         />
       </div>
@@ -305,6 +400,7 @@ function DotRow({
           onRename={onRenameThread}
           onDelete={onDeleteThreads}
           onExport={onExportThread}
+          {...(onMark ? { onMark } : {})}
         />
       )}
     </li>
@@ -338,6 +434,8 @@ export function Sidebar({
   onOpenPalette,
   onDotInfo,
   unread = NONE,
+  onMark,
+  onCatchUp,
   dotLive,
   teams,
 }: SidebarProps) {
@@ -347,13 +445,21 @@ export function Sidebar({
   const [unreadOnly, setUnreadOnly] = useState(false);
   // The last one read ends the filter: an empty list would say nothing.
   const filtered = unreadOnly && unread.size > 0;
-  const dots = filtered
-    ? workspace.dots.filter((item) =>
-        workspace.conversations.some(
-          (chat) => chat.dotId === item.id && unread.has(chat.id),
-        ),
-      )
-    : workspace.dots;
+  const [query, setQuery] = useState('');
+  const [hiddenDots, hideDot] = useStoredIds('fulldots.sidebar.hidden-dots');
+  const [hiddenOpen, setHiddenOpen] = useState(false);
+  const withNews = new Set(
+    workspace.conversations.flatMap((chat) =>
+      unread.has(chat.id) ? [chat.dotId] : [],
+    ),
+  );
+  // A Dot with something new is at the top, also one that is hidden.
+  const news = workspace.dots.filter((item) => withNews.has(item.id));
+  const others = workspace.dots.filter((item) => !withNews.has(item.id));
+  const listed = others.filter((item) => !hiddenDots.has(item.id));
+  const away = others.filter((item) => hiddenDots.has(item.id));
+  const [offRail, setOffRail] = useStoredIds('fulldots.rail.unpinned');
+  const height = useWindowHeight();
   const live = dotLive ?? new Map<string, DotLive>();
 
   // Phone drawer: take focus when it opens, close on Escape.
@@ -382,14 +488,22 @@ export function Sidebar({
   };
 
   const places: Place[] = [
-    { view: 'chat', label: 'Chats', icon: MessageCircle },
+    {
+      view: 'chat',
+      label: 'Chats',
+      icon: MessageCircle,
+      badge: unread.size,
+      badgeLabel: `${unread.size} unread`,
+      badgeTone: 'new',
+    },
+    { view: 'threads', label: 'Threads', icon: MessagesSquare },
     {
       view: 'inbox',
       label: 'Inbox',
       icon: Inbox,
       badge: approvalCount,
       badgeLabel: `${approvalCount} waiting for you`,
-      badgeNeeds: true,
+      badgeTone: 'needs',
     },
     { view: 'mission', label: 'Mission control', icon: LayoutGrid },
     {
@@ -399,6 +513,7 @@ export function Sidebar({
       badge: taskCount,
       badgeLabel: `${taskCount} tasks`,
     },
+    { view: 'schedule', label: 'Schedule', icon: CalendarDays },
     { view: 'library', label: 'Library', icon: LibraryBig },
     { view: 'usage', label: 'Usage', icon: ChartNoAxesColumn },
     {
@@ -419,6 +534,14 @@ export function Sidebar({
   ];
   // A Space is a part of the Library, and a team is found next to the Dots.
   const at = view === 'space' ? 'library' : view === 'team' ? 'chat' : view;
+  // Places the owner took off the rail, and those a low window has no room for, are in More.
+  const room = Math.max(1, Math.floor((height - RAIL_PX) / PLACE_PX));
+  const pinned = phone
+    ? places
+    : places
+        .filter(({ view: id }) => id === 'chat' || !offRail.has(id))
+        .slice(0, room);
+  const inMore = !pinned.some((place) => place.view === at);
   const railNav = (label: string, list: Place[]) => {
     const index = list.findIndex((place) => place.view === at);
     return (
@@ -434,7 +557,7 @@ export function Sidebar({
             type="button"
             className="sb-place"
             aria-label={
-              place.badgeNeeds && place.badge
+              place.badgeTone && place.badge
                 ? `${place.label} (${place.badge})`
                 : (place.name ?? place.label)
             }
@@ -447,7 +570,9 @@ export function Sidebar({
             </span>
             {!!place.badge && (
               <span
-                className={`sb-badge${place.badgeNeeds ? ' needs' : ''}`}
+                className={['sb-badge', place.badgeTone]
+                  .filter(Boolean)
+                  .join(' ')}
                 aria-label={place.badgeLabel}
               >
                 {place.badge > 99 ? '99+' : place.badge}
@@ -463,6 +588,111 @@ export function Sidebar({
 
   const createDot = () =>
     onDialog({ type: 'dot', spaceId: workspace.spaces[0].id });
+  const dotRow = (item: Dot) => (
+    <DotRow
+      key={item.id}
+      dot={item}
+      active={dot.id === item.id && view === 'chat'}
+      live={item.paused ? undefined : live.get(item.id)}
+      configured={configured}
+      workspace={workspace}
+      selectedThread={view === 'chat' ? selectedThread : undefined}
+      unread={unread}
+      onlyUnread={filtered}
+      hidden={hiddenDots.has(item.id)}
+      onHide={() => hideDot(item.id, !hiddenDots.has(item.id))}
+      {...(onMark ? { onMark } : {})}
+      // The open Dot is already here: a click on it opens everything about it.
+      onChoose={() =>
+        onDotInfo && view === 'chat' && dot.id === item.id && selectedThread
+          ? onDotInfo()
+          : onChooseDot(item)
+      }
+      onInfo={
+        onDotInfo &&
+        (() => {
+          if (dot.id !== item.id || view !== 'chat') onChooseDot(item);
+          onDotInfo();
+        })
+      }
+      onNewChat={() => onNewChat(item)}
+      onEdit={() => onDialog({ type: 'dot', dot: item, spaceId: item.spaceId })}
+      onTogglePause={() => onTogglePause?.(item)}
+      onSelectThread={onSelectThread}
+      onRenameThread={onRenameThread}
+      onDeleteThreads={onDeleteThreads}
+      onExportThread={onExportThread}
+    />
+  );
+  const searching = !!query.trim();
+  const foundDots = searching ? filterNames(workspace.dots, query) : [];
+  const foundChats: ConversationSummary[] = searching
+    ? newestFirst(
+        filterChats(listableChats(workspace.conversations), query),
+      ).slice(0, FOUND_MAX)
+    : [];
+  const found = (
+    <div className="sb-body">
+      {foundDots.length > 0 && (
+        <ul className="sb-dots" onKeyDown={dotKeys}>
+          {foundDots.map(dotRow)}
+        </ul>
+      )}
+      {foundChats.length > 0 && (
+        <>
+          <h2 className="sb-label">Chats</h2>
+          <ul className="sb-dots">
+            {foundChats.map((chat) => {
+              const owner = workspace.dots.find(
+                (item) => item.id === chat.dotId,
+              );
+              return (
+                <li key={chat.id}>
+                  <button
+                    type="button"
+                    className="sb-row sb-found"
+                    title={chat.title}
+                    onClick={() => onSelectThread(chat.id)}
+                  >
+                    <span className="sb-avatar">
+                      {owner && (
+                        <Mascot
+                          identity={owner.id}
+                          {...dotLook(owner)}
+                          name={owner.name}
+                          small
+                          decorative
+                        />
+                      )}
+                    </span>
+                    <span className="sb-text sb-dot-name">{chat.title}</span>
+                    <span className="sb-dot-when">
+                      {chatWhen(chatRecency(chat))}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {!foundDots.length && !foundChats.length && (
+        <p className="sb-note" role="status">
+          No Dot or chat title has these words.
+        </p>
+      )}
+      {onOpenPalette && (
+        <button
+          type="button"
+          className="sb-row sb-found"
+          onClick={() => onOpenPalette(query.trim())}
+        >
+          <Search size={14} aria-hidden />
+          <span className="sb-text">Look inside messages and pages</span>
+        </button>
+      )}
+    </div>
+  );
   const chats = (
     <>
       <div className="sb-actions">
@@ -520,97 +750,147 @@ export function Sidebar({
         />
       </div>
 
-      <div className="sb-body">
-        <div className="sb-label-row">
-          <h2 className="sb-label" id="sb-dots-label">
-            Dots
-          </h2>
-          {unread.size > 0 && (
-            <button
-              type="button"
-              className="sb-unread-filter"
-              aria-pressed={filtered}
-              onClick={() => setUnreadOnly(!filtered)}
-            >
-              {unread.size} unread
-            </button>
-          )}
+      <label className="sb-find">
+        <Search size={14} aria-hidden />
+        <input
+          type="search"
+          aria-label="Find a Dot or a chat"
+          placeholder="Find a Dot or a chat"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !query) return;
+            event.preventDefault();
+            setQuery('');
+          }}
+        />
+      </label>
+      {!searching && (
+        <div className="sb-tabs">
           <button
             type="button"
-            className="sb-icon"
-            aria-label="Create Dot"
-            title="Create Dot"
-            onClick={createDot}
+            aria-pressed={!filtered}
+            onClick={() => setUnreadOnly(false)}
           >
-            <Plus size={14} aria-hidden />
+            All
           </button>
+          <button
+            type="button"
+            aria-pressed={filtered}
+            disabled={!unread.size}
+            onClick={() => setUnreadOnly(true)}
+          >
+            Unread
+            {unread.size > 0 && <span>{unread.size}</span>}
+          </button>
+          {unread.size > 0 && onMark && (
+            <button
+              type="button"
+              className="sb-icon"
+              aria-label="Mark all as read"
+              title="Mark all as read"
+              onClick={() => onMark(unread, true)}
+            >
+              <CheckCheck size={15} aria-hidden />
+            </button>
+          )}
+          {unread.size > 0 && onCatchUp && (
+            <button
+              type="button"
+              className="sb-icon"
+              aria-label="Catch up: read the new replies one after another"
+              title="Catch up (Alt+U)"
+              onClick={onCatchUp}
+            >
+              <FastForward size={15} aria-hidden />
+            </button>
+          )}
         </div>
-        <nav aria-labelledby="sb-dots-label">
-          <ul className="sb-dots" onKeyDown={dotKeys}>
-            {dots.map((item) => (
-              <DotRow
-                key={item.id}
-                dot={item}
-                active={dot.id === item.id && view === 'chat'}
-                live={item.paused ? undefined : live.get(item.id)}
-                configured={configured}
-                workspace={workspace}
-                selectedThread={view === 'chat' ? selectedThread : undefined}
-                unread={unread}
-                onlyUnread={filtered}
-                // The open Dot is already here: a click on it opens everything about it.
-                onChoose={() =>
-                  onDotInfo &&
-                  view === 'chat' &&
-                  dot.id === item.id &&
-                  selectedThread
-                    ? onDotInfo()
-                    : onChooseDot(item)
-                }
-                onInfo={
-                  onDotInfo &&
-                  (() => {
-                    if (dot.id !== item.id || view !== 'chat')
-                      onChooseDot(item);
-                    onDotInfo();
-                  })
-                }
-                onNewChat={() => onNewChat(item)}
-                onEdit={() =>
-                  onDialog({ type: 'dot', dot: item, spaceId: item.spaceId })
-                }
-                onTogglePause={() => onTogglePause?.(item)}
-                onSelectThread={onSelectThread}
-                onRenameThread={onRenameThread}
-                onDeleteThreads={onDeleteThreads}
-                onExportThread={onExportThread}
-              />
-            ))}
-          </ul>
-        </nav>
-        {teams && (
-          <>
-            <div className="sb-label-row">
-              <h2 className="sb-label">Teams</h2>
-              <button
-                type="button"
-                className="sb-icon"
-                aria-label="Create team"
-                title="Create team"
-                onClick={teams.onCreate}
-              >
-                <Plus size={14} aria-hidden />
-              </button>
-            </div>
-            <TeamRows {...teams} dots={workspace.dots} />
-          </>
-        )}
-        {!configured && (
-          <p className="sb-note sb-setup-note">
-            Set up text chat to begin a persistent conversation.
-          </p>
-        )}
-      </div>
+      )}
+
+      {searching ? (
+        found
+      ) : (
+        <div className="sb-body">
+          {news.length > 0 && (
+            <>
+              {!filtered && <h2 className="sb-label">New</h2>}
+              <nav aria-label="Dots with new replies">
+                <ul className="sb-dots" onKeyDown={dotKeys}>
+                  {news.map(dotRow)}
+                </ul>
+              </nav>
+            </>
+          )}
+          {!filtered && (
+            <>
+              <div className="sb-label-row">
+                <h2 className="sb-label" id="sb-dots-label">
+                  Dots
+                </h2>
+                <button
+                  type="button"
+                  className="sb-icon"
+                  aria-label="Create Dot"
+                  title="Create Dot"
+                  onClick={createDot}
+                >
+                  <Plus size={14} aria-hidden />
+                </button>
+              </div>
+              <nav aria-labelledby="sb-dots-label">
+                <ul className="sb-dots" onKeyDown={dotKeys}>
+                  {listed.map(dotRow)}
+                </ul>
+              </nav>
+              {away.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className="sb-away"
+                    aria-expanded={hiddenOpen}
+                    onClick={() => setHiddenOpen(!hiddenOpen)}
+                  >
+                    <ChevronRight
+                      size={13}
+                      aria-hidden
+                      className={hiddenOpen ? 'turned' : ''}
+                    />
+                    Hidden <span>{away.length}</span>
+                  </button>
+                  {hiddenOpen && (
+                    <ul className="sb-dots is-away" onKeyDown={dotKeys}>
+                      {away.map(dotRow)}
+                    </ul>
+                  )}
+                </>
+              )}
+              {teams && (
+                <>
+                  <div className="sb-label-row">
+                    <h2 className="sb-label">Teams</h2>
+                    <button
+                      type="button"
+                      className="sb-icon"
+                      aria-label="Create team"
+                      title="Create team"
+                      onClick={teams.onCreate}
+                    >
+                      <Plus size={14} aria-hidden />
+                    </button>
+                  </div>
+                  <TeamRows {...teams} dots={workspace.dots} />
+                </>
+              )}
+            </>
+          )}
+          {!configured && (
+            <p className="sb-note sb-setup-note">
+              Set up text chat to begin a persistent conversation.
+            </p>
+          )}
+        </div>
+      )}
     </>
   );
 
@@ -645,8 +925,117 @@ export function Sidebar({
             </span>
           </button>
         )}
-        {railNav('Workspace', places)}
+        {railNav('Workspace', pinned)}
+        {!phone && (
+          <RowMenu
+            label="More places"
+            beside
+            className={`sb-place sb-rail-menu ${inMore && places.some((place) => place.view === at) ? 'here' : ''}`}
+            icon={
+              <>
+                <Ellipsis size={19} strokeWidth={1.8} aria-hidden />
+                <span className="sb-place-name" aria-hidden>
+                  More
+                </span>
+              </>
+            }
+            items={places.map((place) => ({
+              id: place.view,
+              label: place.label,
+              icon: <place.icon size={15} aria-hidden />,
+              current: at === place.view,
+              ...(place.badge && place.badgeTone
+                ? { hint: String(place.badge) }
+                : {}),
+              ...(place.view === 'chat'
+                ? {}
+                : {
+                    toggle: {
+                      on: !offRail.has(place.view),
+                      label: offRail.has(place.view)
+                        ? `Keep ${place.label} on the rail`
+                        : `Take ${place.label} off the rail`,
+                      icon: offRail.has(place.view) ? (
+                        <PinOff size={14} aria-hidden />
+                      ) : (
+                        <Pin size={14} aria-hidden />
+                      ),
+                      onToggle: () =>
+                        setOffRail(place.view, !offRail.has(place.view)),
+                    },
+                  }),
+              onSelect: () => onView(place.view),
+            }))}
+          />
+        )}
         <div className="sb-rail-space" />
+        <RowMenu
+          label="Help"
+          beside
+          className="sb-place sb-rail-menu"
+          icon={
+            <>
+              <CircleHelp size={19} strokeWidth={1.8} aria-hidden />
+              <span className="sb-place-name" aria-hidden>
+                Help
+              </span>
+            </>
+          }
+          items={[
+            ...(onOpenPalette
+              ? [
+                  {
+                    id: 'search',
+                    label: 'Search everywhere',
+                    hint: shortcutLabel(),
+                    icon: <Search size={14} aria-hidden />,
+                    onSelect: () => onOpenPalette(),
+                  },
+                ]
+              : []),
+            ...(configured
+              ? [
+                  {
+                    id: 'new',
+                    label: 'New chat',
+                    hint: 'Alt+N',
+                    icon: <SquarePen size={14} aria-hidden />,
+                    onSelect: () => onNewChat(),
+                  },
+                ]
+              : []),
+            ...(onCatchUp && unread.size
+              ? [
+                  {
+                    id: 'next',
+                    label: 'Next new reply',
+                    hint: 'Alt+U',
+                    icon: <FastForward size={14} aria-hidden />,
+                    onSelect: onCatchUp,
+                  },
+                ]
+              : []),
+            {
+              id: 'changes',
+              label: 'What’s new',
+              icon: <Gift size={14} aria-hidden />,
+              divider: true,
+              onSelect: () => openLink(`${DOCS}/blob/main/docs/CHANGELOG.md`),
+            },
+            {
+              id: 'guides',
+              label: 'Guides',
+              icon: <BookOpen size={14} aria-hidden />,
+              onSelect: () => openLink(`${DOCS}/tree/main/docs`),
+            },
+            {
+              id: 'problem',
+              label: 'Report a problem',
+              icon: <Bug size={14} aria-hidden />,
+              onSelect: () => openLink(`${DOCS}/issues/new`),
+            },
+          ]}
+        />
         {railNav('Setup', ends)}
         <button
           type="button"

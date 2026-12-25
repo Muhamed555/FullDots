@@ -6,6 +6,7 @@ import {
 import { openaiCompatibleText } from '@tanstack/ai-openai/compatible';
 import {
   modelPreset,
+  modelPresets,
   type ModelInfo,
   type ModelPreset,
   type ModelPresetId,
@@ -31,6 +32,11 @@ import type { PrivateNameStore } from './private-names/store.js';
 import { withTextContent } from './content-parts.js';
 import { httpErrorText } from './provider-error.js';
 import { withReasoningEffort } from './reasoning-effort.js';
+import {
+  ChatgptPlan,
+  readSession,
+  SIGN_IN_AGAIN,
+} from './model-sign-in/chatgpt.js';
 import { withResponsesApi } from './responses-api/fetch.js';
 import { isCloudModel } from '../shared/file-reader.js';
 import type { DotModels } from '../shared/types.js';
@@ -42,6 +48,7 @@ const MIN_SECRET_LENGTH = 8;
 export const MODEL_CACHE_TTL_MS = 10 * 60 * 1000;
 export const MODEL_FAILURE_TTL_MS = 60 * 1000;
 export const MODEL_LIST_TIMEOUT_MS = 15_000;
+const NEARBY_TIMEOUT_MS = 1500;
 export const MODEL_LIST_MAX_BYTES = 8 * 1024 * 1024;
 const MODEL_LIMIT = 5000;
 const ENV_PROVIDER_NAME = 'Default (from .env)';
@@ -340,7 +347,11 @@ export function providerFetch(
           : (options.retryDelaysMs ?? PROVIDER_RETRY_DELAYS_MS);
       let response = await send(target, next);
       for (const fallback of delays) {
-        if (!RETRY_STATUSES.has(response.status)) break;
+        if (
+          !RETRY_STATUSES.has(response.status) ||
+          response.headers.get('x-should-retry') === 'false'
+        )
+          break;
         const wait = retryDelay(response, fallback);
         await response.body?.cancel().catch(() => undefined);
         console.warn(
@@ -377,6 +388,13 @@ const str = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 const CHAT_TYPES = ['chat', 'language', 'code'];
 
+/** OpenCode names the APIs of each model. Its free ones answer only its own program. */
+const takenFromOpencode = (item: Record<string, unknown>) =>
+  item.type === 'chat' &&
+  isRecord(item.api) &&
+  ('chat-completions' in item.api || 'responses' in item.api) &&
+  !String(item.id).endsWith('-free');
+
 function toInfo(
   item: unknown,
   shape: ModelPreset['models']['shape'],
@@ -386,6 +404,14 @@ function toInfo(
       ? { id: shape === 'gemini' ? item.replace(/^models\//, '') : item }
       : undefined;
   if (!isRecord(item)) return undefined;
+  if (shape === 'chatgpt')
+    return str(item.slug) && item.visibility === 'list'
+      ? {
+          id: str(item.slug)!,
+          ...(str(item.display_name) ? { name: str(item.display_name)! } : {}),
+        }
+      : undefined;
+  if (shape === 'opencode' && !takenFromOpencode(item)) return undefined;
   const rawId = str(item.id) ?? str(item.name);
   if (!rawId) return undefined;
   const id = shape === 'gemini' ? rawId.replace(/^models\//, '') : rawId;
@@ -452,6 +478,7 @@ export function parseModelList(
     models.push(info);
     if (models.length >= MODEL_LIMIT) break;
   }
+  if (shape === 'chatgpt') return models;
   return models.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
@@ -510,6 +537,7 @@ export class ModelProviderRegistry {
   private readonly inflight = new Map<string, Promise<ModelListResult>>();
   /** Models that take tools only through the Responses API, found out as they are used. */
   private readonly needResponses = new Set<string>();
+  private readonly chatgpt: ChatgptPlan;
   private envStatus: { lastTestedAt: number | null; lastError: string | null } =
     {
       lastTestedAt: null,
@@ -522,6 +550,11 @@ export class ModelProviderRegistry {
   ) {
     this.processEnv = options.processEnv ?? process.env;
     this.now = options.now ?? Date.now;
+    this.chatgpt = new ChatgptPlan(
+      store,
+      options.fetch ?? ((input, init) => fetch(input, init)),
+      this.now,
+    );
   }
 
   /* --- views ------------------------------------------------------ */
@@ -712,6 +745,31 @@ export class ModelProviderRegistry {
 
   /* --- model lists and tests -------------------------------------- */
 
+  /** Model programs that answer on this computer right now, with how many models they have. */
+  async nearby(): Promise<{ presetId: ModelPresetId; models: number }[]> {
+    const found = await Promise.all(
+      modelPresets
+        .filter((preset) => preset.local)
+        .map(async (preset) => {
+          try {
+            const response = await (this.options.fetch ?? fetch)(
+              `${preset.baseUrl}${preset.models.path}`,
+              { signal: AbortSignal.timeout(NEARBY_TIMEOUT_MS) },
+            );
+            if (!response.ok) return [];
+            const { length } = parseModelList(
+              preset.models.shape,
+              await response.json(),
+            );
+            return [{ presetId: preset.id, models: length }];
+          } catch {
+            return [];
+          }
+        }),
+    );
+    return found.flat();
+  }
+
   async models(
     id: string,
     options: { refresh?: boolean } = {},
@@ -877,6 +935,8 @@ export class ModelProviderRegistry {
   private keyOf(entry: Entry): string | undefined {
     if (entry.builtIn) return this.options.env.apiKey || undefined;
     const { key, id } = entry.record;
+    if (entry.preset.signIn === 'only')
+      return readSession(this.store.readKey(id))?.accessToken || undefined;
     if (key.kind === 'stored') return this.store.readKey(id);
     if (key.kind === 'env' && key.envName)
       return this.processEnv[key.envName]?.trim() || undefined;
@@ -905,7 +965,11 @@ export class ModelProviderRegistry {
       trusted: entry.builtIn,
       allowLan: this.allowLan(),
       redact: (text) => this.redact(text),
-      ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+      ...(entry.preset.id === 'chatgpt'
+        ? { fetch: this.chatgpt.fetchFor(entry.record.id) }
+        : this.options.fetch
+          ? { fetch: this.options.fetch }
+          : {}),
     });
   }
 
@@ -924,7 +988,9 @@ export class ModelProviderRegistry {
     const keyless = record.key.kind === 'none' && preset.keyOptional;
     if (!key && !keyless)
       throw new ModelProviderError(
-        `The provider ${quote(record.name)} has no API key.`,
+        preset.signIn === 'only'
+          ? SIGN_IN_AGAIN
+          : `The provider ${quote(record.name)} has no API key.`,
         'key-missing',
       );
     if (!model)
@@ -936,10 +1002,16 @@ export class ModelProviderRegistry {
       );
     const defaultHeaders = this.headersOf(entry);
     const baseURL = record.baseUrl.replace(/\/+$/, '');
+    const place = `${baseURL} ${model}`;
+    if (
+      preset.responsesModels &&
+      new RegExp(preset.responsesModels).test(model)
+    )
+      this.needResponses.add(place);
     const ask = withResponsesApi(
       this.fetchFor(entry, 'stream', defaultHeaders, retryDelaysMs),
       this.needResponses,
-      `${baseURL} ${model}`,
+      place,
     );
     const { privateNames } = this.options;
     return {
@@ -966,7 +1038,11 @@ export class ModelProviderRegistry {
     const { record, preset } = entry;
     const key = this.keyOf(entry);
     if (!key && !(record.key.kind === 'none' && preset.keyOptional))
-      throw new Error('The provider has no API key.');
+      throw new Error(
+        preset.signIn === 'only'
+          ? SIGN_IN_AGAIN
+          : 'The provider has no API key.',
+      );
     const headers = new Headers({ accept: 'application/json' });
     for (const [name, value] of Object.entries(preset.models.headers ?? {}))
       headers.set(name, value);
@@ -1063,14 +1139,23 @@ export class ModelProviderRegistry {
 
   private view(entry: Entry): ModelProviderView {
     const { record } = entry;
+    // What is stored for a sign-in is not a key: it has an account instead of last characters.
+    const signedIn = entry.preset.signIn === 'only';
     const set =
-      record.key.kind === 'env' ? !!this.keyOf(entry) : record.key.set;
+      record.key.kind === 'env' || signedIn
+        ? !!this.keyOf(entry)
+        : record.key.set;
+    const account = signedIn
+      ? readSession(this.store.readKey(record.id))?.email
+      : undefined;
     return {
       id: record.id,
       presetId: record.presetId,
       name: record.name,
       baseUrl: record.baseUrl,
-      key: { ...record.key, set },
+      key: signedIn
+        ? { kind: record.key.kind, set, ...(account ? { account } : {}) }
+        : { ...record.key, set },
       enabled: record.enabled,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,

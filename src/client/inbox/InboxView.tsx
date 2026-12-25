@@ -40,6 +40,7 @@ import {
   VoiceNoteCard,
   type VoiceNoteActions,
 } from '../voice-notes/VoiceNoteCard';
+import { reducedMotion } from '../look';
 import { groupAlike, toolText } from './alike';
 import { notificationPermission, type NotifyPermission } from './notifications';
 import { ActionButton, Who } from './parts';
@@ -339,11 +340,8 @@ export function InboxView(props: InboxViewProps) {
 
   const jump = (section: InboxSection) => {
     const target = document.getElementById(sectionId(section));
-    const still = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
     target?.scrollIntoView?.({
-      behavior: still ? 'auto' : 'smooth',
+      behavior: reducedMotion() ? 'auto' : 'smooth',
       block: 'start',
     });
     target?.focus({ preventScroll: true });

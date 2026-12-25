@@ -96,6 +96,11 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: npm run make -- ${{ matrix.make }}
+      - name: The Windows .msi was made
+        # It needs the WiX Toolset 3 that this runner comes with; without it the build skips the .msi.
+        if: runner.os == 'Windows'
+        shell: bash
+        run: ls desktop/out/make/squirrel.windows/x64/*.msi
       - name: The Mac app's signature is intact
         # macOS calls a downloaded app with a broken signature damaged and will not open it.
         if: runner.os == 'macOS'
@@ -108,7 +113,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Windows: Setup.exe for people, RELEASES and .nupkg for the updater. macOS: .dmg for
+        # Windows: Setup.exe and .msi for people, RELEASES and .nupkg for the updater. macOS: .dmg for
         # people, .zip for the updater. Linux: .deb. The website's download page and
         # update.electronjs.org both find them by these names.
         #
@@ -116,7 +121,7 @@ jobs:
         run: |
           list="$RUNNER_TEMP/installers.txt"
           find desktop/out/make -type f \( \
-            -name '*.exe' -o -name '*.nupkg' -o -name 'RELEASES' -o \
+            -name '*.exe' -o -name '*.msi' -o -name '*.nupkg' -o -name 'RELEASES' -o \
             -name '*.dmg' -o -name '*.zip' -o -name '*.deb' -o -name '*.rpm' \) > "$list"
           if [[ ! -s "$list" ]]; then
             echo "::error::No installers were made."

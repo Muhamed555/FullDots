@@ -171,17 +171,18 @@ For a separate browser, persistent files, and optional shell for each specialist
 
 Each Dot can use its own provider and model: open the Dot's settings and pick a model, or leave it on Default to use the default model. See [Models](MODELS.md).
 
-How long and how far a Dot may work is set in `.env`; see the commented block in `.env.example` for every setting and its default. Times are in seconds. For example, to let a Dot work for up to ten minutes with thirty tool steps and run shell commands for up to ten minutes:
+A Dot works until the job is done or you press **Stop**. There is no limit on time or steps, in a chat, in a scheduled run or in work handed to a teammate. This also means that a long job can use many tokens: set a limit on a [flow](AUTOMATIONS.md), or one for every turn in `.env`. See the commented block in `.env.example` for every setting. Times are in seconds. For example, to stop a Dot after ten minutes or thirty steps:
 
 ```dotenv
 AGENT_TURN_TIMEOUT=600
 AGENT_MAX_STEPS=30
-COMPUTER_EXEC_MAX_TIMEOUT=600
 ```
 
-A step is one reply from the model together with its tool calls; `AGENT_MAX_STEPS` accepts 1 to 1000. A Dot never ends a turn mid-sentence: the last step it is allowed is spent without tools on a short summary of what it did, what is left, and what it needs from you. When `AGENT_TURN_TIMEOUT` passes, the Dot gets `AGENT_TURN_GRACE` more seconds (20 by default) to write that summary before the turn is stopped, and if it is stopped it says so in the conversation. Set `AGENT_TURN_TIMEOUT=0` or `TASK_TIMEOUT=0` for no time limit on a Dot's turn or on a scheduled task run (scheduled runs and calls internally stop after 24 hours, so a crashed run is eventually retried); steps, tokens and the computer limits still apply. A scheduled run or a call stops its turn when its own limit passes, so keep `TASK_TIMEOUT` above `AGENT_TURN_TIMEOUT` plus the grace period if you want the summary to be written.
+A step is one reply from the model together with its tool calls. With a limit, a Dot never ends a turn mid-sentence: the last step is spent without tools on a short summary of what it did, what is left, and what it needs from you. When `AGENT_TURN_TIMEOUT` passes, the Dot gets `AGENT_TURN_GRACE` more seconds (20 by default) to write that summary, and if it is stopped it says so in the conversation. `TASK_TIMEOUT` limits a scheduled run; keep it above `AGENT_TURN_TIMEOUT` plus the grace period if you want the summary to be written. `0` means no limit. `AGENT_MAX_TOKENS` (8192) is the most a model may write in one reply. A few models allow less and refuse the request; lower it for those.
 
-A Dot that goes in circles is stopped before it uses up its steps. When it has made the same call with the same input and got the same answer three times, it is told so and can try another way. If it goes on to a fifth time, the turn ends with a summary that says where it got stuck. Calls that are repeated for a reason do not count: pressing a key, scrolling, clicking on the desktop, and a command that worked and took ten seconds or more, such as waiting for a build.
+A Dot still waits for you when it asks a question, needs an approval, or needs you at its computer.
+
+A Dot that made the same call with the same input and got the same answer three times is told so and can try another way. In a chat it is told again every three times and goes on until you stop it. In work that nobody is watching, such as a scheduled run, the turn ends at the fifth time with a summary that says where it got stuck. Calls that are repeated for a reason do not count: pressing a key, scrolling, clicking on the desktop, and a command that worked and took ten seconds or more, such as waiting for a build.
 
 Shell commands and file writes are capped by the OpenBot computer itself (10 minutes and 1 MB). The computer request timeout is raised automatically so it always outlives the longest shell command. Restart the server after changing these values.
 

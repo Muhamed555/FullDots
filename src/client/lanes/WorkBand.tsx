@@ -42,16 +42,12 @@ const LaneTranscript = lazy(() =>
 );
 import { useLanesContext, type LanesValue } from './lanes-context';
 import { useNow } from './useNow';
+import { reducedMotion } from '../look';
 import './lanes.css';
 
 /** How long the hand-off packet flies, and the gap between two packets. */
 export const PACKET_MS = 600;
 export const PACKET_STAGGER_MS = 160;
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const colors = (dot: Pick<Dot, 'id' | 'color'>) => {
   const palette = dotPalette(dot);

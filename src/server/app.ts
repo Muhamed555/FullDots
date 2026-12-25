@@ -7,6 +7,8 @@ import { computerReplayRoutes } from './computer-replay-routes.js';
 import { connectorRoutes } from './connector-routes.js';
 import { composioRoutes } from './composio-routes.js';
 import { connectorAuthRoutes } from './connector-auth-routes.js';
+import { modelSignInRoutes } from './model-sign-in/routes.js';
+import { ModelSignIn, SIGN_IN_CALLBACK_PATH } from './model-sign-in/service.js';
 import { modelProviderRoutes } from './model-provider-routes.js';
 import { isTimeZone } from '../shared/clock-schedule.js';
 import { TOPIC_MAX, TOPICS_MAX } from '../shared/first-try.js';
@@ -152,7 +154,9 @@ export function createApp({
     // carry a Bearer header. Exact method and path; the route only consumes a pending state.
     const callback =
       c.req.method === 'GET' &&
-      requestUrl.pathname === '/api/connectors/oauth/callback';
+      ['/api/connectors/oauth/callback', SIGN_IN_CALLBACK_PATH].includes(
+        requestUrl.pathname,
+      );
     // A frame cannot carry one either: a live HTML preview has its own short-lived ticket.
     const preview =
       c.req.method === 'GET' && PREVIEW_PATH.test(requestUrl.pathname);
@@ -185,6 +189,14 @@ export function createApp({
   });
   if (dockerSetup) app.route('/api', dockerSetupRoutes(dockerSetup));
   if (platform) {
+    const publicOrigin =
+      platform.config.publicOrigin ?? origin ?? 'http://127.0.0.1:4310';
+    const modelSignIn = new ModelSignIn({
+      store: platform.workspace.modelProviders,
+      registry: platform.models,
+      publicOrigin,
+    });
+    app.route('/api', modelSignInRoutes(modelSignIn, publicOrigin));
     app.use('/api/*', workspaceChanges(platform));
     app.route('/api', liveRoutes(platform));
     app.route('/api', codingRoutes(platform));
@@ -255,6 +267,7 @@ export function createApp({
             ? ['default model']
             : []),
         ],
+        onDelete: (id) => modelSignIn.forget(id),
       }),
     );
     app.route(
@@ -265,8 +278,7 @@ export function createApp({
         oauth: platform.oauth,
         auth: platform.workspace.connectorAuth,
         presets: connectorPresets,
-        publicOrigin:
-          platform.config.publicOrigin ?? origin ?? 'http://127.0.0.1:4310',
+        publicOrigin,
       }),
     );
     app.route(

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -15,18 +16,21 @@ import {
   FolderLock,
   GraduationCap,
   Info,
+  AppWindow,
+  Bell,
+  Database,
+  Keyboard,
+  Mic,
   NotebookPen,
+  Palette,
   ListChecks,
   Plug,
   Radio,
   Users,
-  Monitor,
-  Moon,
   Server,
   Settings2,
   ShieldCheck,
   Sparkles,
-  Sun,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -38,6 +42,16 @@ import { ConnectorsSettings } from './ConnectorsSettings';
 import { ComputersSettings } from './ComputersSettings';
 import { ImportSettings } from './import/ImportSettings';
 import { ChannelsSettings } from './ChannelsSettings';
+import { AppearanceSettings } from './settings/AppearanceSettings';
+import {
+  AboutSettings,
+  DataSettings,
+  DesktopSettings,
+} from './settings/AppSettings';
+import { KeyboardSettings } from './settings/KeyboardSettings';
+import { NotificationSettings } from './settings/NotificationSettings';
+import { SettingRow, SettingsGroup, SwitchRow } from './settings/parts';
+import { desktopBridge } from '../shared/desktop-bridge';
 import { SpeechSettings } from './voice-notes/SpeechSettings';
 import {
   ApprovalModeField,
@@ -66,7 +80,6 @@ import {
   schedulePayload,
   type ScheduleDraft,
 } from './schedule/ScheduleFields';
-import { useThemePreference, type ThemePreference } from './theme';
 import { TemplatePicker } from './teams/TemplatePicker';
 import './teams/teams.css';
 import { SideColumn } from './pages/Page';
@@ -111,6 +124,12 @@ export type Dialog =
     };
 export type SettingsTab =
   | 'general'
+  | 'appearance'
+  | 'notifications'
+  | 'keyboard'
+  | 'voice'
+  | 'app'
+  | 'data'
   | 'models'
   | 'connectors'
   | 'computers'
@@ -121,14 +140,108 @@ export type SettingsTab =
   | 'names'
   | 'import'
   | 'about';
-const SETTINGS_TABS: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
-  { id: 'general', label: 'General', icon: Settings2 },
-  { id: 'models', label: 'Models', icon: Cpu },
-  { id: 'computers', label: 'Computers', icon: Server },
-  { id: 'channels', label: 'Channels', icon: Radio },
-  { id: 'names', label: 'Private names', icon: EyeOff },
-  { id: 'import', label: 'Import', icon: FileInput },
-  { id: 'about', label: 'About', icon: Info },
+const SETTINGS_TABS: {
+  id: SettingsTab;
+  label: string;
+  icon: LucideIcon;
+  /** The heading this one is under in the column. */
+  group?: string;
+  /** What a search finds it by, besides its label. */
+  words?: string;
+}[] = [
+  {
+    id: 'general',
+    label: 'General',
+    icon: Settings2,
+    group: 'You',
+    words: 'web research memory permissions apps composio try first setup',
+  },
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    icon: Palette,
+    group: 'You',
+    words:
+      'theme dark light system accent colour color text size font width motion animation',
+  },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    icon: Bell,
+    group: 'You',
+    words: 'desktop alerts approvals questions reminders brief mute',
+  },
+  {
+    id: 'keyboard',
+    label: 'Keyboard',
+    icon: Keyboard,
+    group: 'You',
+    words: 'shortcuts keys enter send search',
+  },
+  {
+    id: 'voice',
+    label: 'Voice',
+    icon: Mic,
+    group: 'You',
+    words: 'speech messages calls whisper recording telegram',
+  },
+  {
+    id: 'models',
+    label: 'Models',
+    icon: Cpu,
+    group: 'Your Dots',
+    words:
+      'provider api key openai anthropic ollama local default thinking effort',
+  },
+  {
+    id: 'computers',
+    label: 'Computers',
+    icon: Server,
+    group: 'Your Dots',
+    words: 'docker remote desktop browser screen container',
+  },
+  {
+    id: 'channels',
+    label: 'Channels',
+    icon: Radio,
+    group: 'Your Dots',
+    words: 'telegram slack messages',
+  },
+  {
+    id: 'names',
+    label: 'Private names',
+    icon: EyeOff,
+    group: 'Your Dots',
+    words: 'privacy hide people words',
+  },
+  {
+    id: 'app',
+    label: 'App and updates',
+    icon: AppWindow,
+    group: 'FullDots',
+    words: 'version update start login background tray awake sleep',
+  },
+  {
+    id: 'data',
+    label: 'Data',
+    icon: Database,
+    group: 'FullDots',
+    words: 'backup export folder storage reset privacy',
+  },
+  {
+    id: 'import',
+    label: 'Import',
+    icon: FileInput,
+    group: 'FullDots',
+    words: 'chatgpt claude export chats history',
+  },
+  {
+    id: 'about',
+    label: 'About',
+    icon: Info,
+    group: 'FullDots',
+    words: 'version github open source help guides problem',
+  },
 ];
 /** What a Dot can be given: apps, know-how, wording and teammates. */
 const STORE_TABS: typeof SETTINGS_TABS = [
@@ -220,99 +333,7 @@ function DotSection({
   );
 }
 
-const THEME_OPTIONS: {
-  value: ThemePreference;
-  label: string;
-  icon: LucideIcon;
-}[] = [
-  { value: 'system', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-];
-
 /** Appearance: follow the operating system, or pin one theme. Applies at once and is saved per browser. */
-function ThemeField() {
-  const { preference, theme, setPreference } = useThemePreference();
-  return (
-    <fieldset className="theme-field">
-      <legend className="theme-field-label">Appearance</legend>
-      <p className="theme-field-note">
-        Dark unless you pick another. System follows your device. Every screen
-        has a light and a dark version.
-      </p>
-      <div className="theme-choice">
-        {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-          <label
-            key={value}
-            className={`theme-option${preference === value ? ' is-active' : ''}`}
-          >
-            <input
-              type="radio"
-              name="theme"
-              value={value}
-              checked={preference === value}
-              onChange={() => setPreference(value)}
-            />
-            <Icon size={16} aria-hidden="true" />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-      <p className="theme-field-status" role="status">
-        Using the {theme} theme.
-      </p>
-    </fieldset>
-  );
-}
-
-/** A permission row with a real checkbox (role switch) drawn as a toggle. */
-
-/** The two workspace-wide permission switches, shared by the Dot form and Settings. */
-function PermissionRows({
-  research,
-  memory,
-  onResearch,
-  onMemory,
-}: {
-  research: boolean;
-  memory: boolean;
-  onResearch: (value: boolean) => void;
-  onMemory: (value: boolean) => void;
-}) {
-  return (
-    <>
-      <label className="permission-row">
-        <input
-          type="checkbox"
-          checked={research}
-          onChange={(e) => onResearch(e.target.checked)}
-        />
-        <span>
-          <strong>Public-page research</strong>
-          <small>
-            Allow the server-side read-only browser tool. Global settings always
-            take precedence.
-          </small>
-        </span>
-      </label>
-      <label className="permission-row">
-        <input
-          type="checkbox"
-          checked={memory}
-          onChange={(e) => onMemory(e.target.checked)}
-        />
-        <span>
-          <strong>Use saved memories</strong>
-          <small>
-            Include your preferences in new turns. Changing permission stops
-            active work.
-          </small>
-        </span>
-      </label>
-    </>
-  );
-}
-
 /**
  * A Dot's rules or teammates. Saving replaces the whole set on the server, so it can be
  * changed and saved only after the saved one has loaded. A new Dot has nothing to load.
@@ -636,7 +657,12 @@ export function WorkspaceDialog({
       : (dialog.tab ?? (isStore(dialog) ? 'connectors' : readStoredTab())),
   );
   const page = dialog.type === 'settings';
-  const tabs = page && isStore(dialog) ? STORE_TABS : SETTINGS_TABS;
+  const inStore = page && isStore(dialog);
+  const shell = desktopBridge();
+  // The desktop app has choices of its own; in a browser there is nothing to choose.
+  const tabs = inStore
+    ? STORE_TABS
+    : SETTINGS_TABS.filter(({ id }) => id !== 'app' || shell);
   const [saved, setSaved] = useState(false);
   // The models and connectors tabs mount on first visit and then stay, so a sign-in in
   // progress (or a half-typed key) survives a tab switch.
@@ -658,7 +684,7 @@ export function WorkspaceDialog({
     if (next === 'names') setNamesSeen(true);
     if (next === 'computers') setComputersSeen(true);
     if (next === 'import') setImportSeen(true);
-    if (tabs === SETTINGS_TABS) storeTab(next);
+    if (!inStore) storeTab(next);
   };
   // The page stays loaded: follow a link to one of its tabs, and what is saved elsewhere.
   const linked = dialog.type === 'settings' ? dialog.tab : undefined;
@@ -672,6 +698,12 @@ export function WorkspaceDialog({
     setMemory(memoryAllowed);
     setApps(!!composioAllowed);
   }, [page, researchAllowed, memoryAllowed, composioAllowed]);
+  const [find, setFind] = useState('');
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const foundTabs = tabs.filter((item) => {
+    const text = `${item.label} ${item.words ?? ''}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
   const onTabKeyDown = (event: ReactKeyboardEvent) => {
     const step =
       event.key === 'ArrowDown' || event.key === 'ArrowRight'
@@ -679,15 +711,15 @@ export function WorkspaceDialog({
         : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
           ? -1
           : 0;
-    const count = tabs.length;
-    const current = tabs.findIndex((item) => item.id === tab);
+    const count = foundTabs.length;
+    const current = foundTabs.findIndex((item) => item.id === tab);
     let index: number;
     if (step) index = (current + step + count) % count;
     else if (event.key === 'Home') index = 0;
     else if (event.key === 'End') index = count - 1;
     else return;
     event.preventDefault();
-    const next = tabs[index]!.id;
+    const next = foundTabs[index]!.id;
     selectTab(next);
     document.getElementById(`settings-tab-${next}`)?.focus();
   };
@@ -708,7 +740,7 @@ export function WorkspaceDialog({
           ? 'Make this Dot yours.'
           : 'Meet your next specialist.'
         : dialog.type === 'settings'
-          ? tabs === STORE_TABS
+          ? inStore
             ? 'Store'
             : 'Settings'
           : dialog.type === 'memory'
@@ -751,7 +783,11 @@ export function WorkspaceDialog({
       >
         <header className="dlg-header" data-scrolled={scrolled}>
           <div className="dlg-heading">
-            <h2 id="dialog-title">{title}</h2>
+            <h2 id="dialog-title">
+              {page && dialog.type === 'settings'
+                ? tabs.find((item) => item.id === tab)?.label
+                : title}
+            </h2>
           </div>
           {!page && (
             <button
@@ -1416,6 +1452,22 @@ export function WorkspaceDialog({
             {dialog.type === 'settings' && (
               <div className="ss-shell">
                 <SideColumn title={title}>
+                  {!inStore && (
+                    <input
+                      type="search"
+                      className="side-find"
+                      aria-label="Find a setting"
+                      placeholder="Find a setting"
+                      value={find}
+                      onChange={(event) => setFind(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        // Not the form's Save.
+                        event.preventDefault();
+                        if (foundTabs[0]) selectTab(foundTabs[0].id);
+                      }}
+                    />
+                  )}
                   <div
                     className="ss-tabs"
                     role="tablist"
@@ -1423,51 +1475,61 @@ export function WorkspaceDialog({
                     aria-orientation="vertical"
                     onKeyDown={onTabKeyDown}
                   >
-                    {tabs.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        className="side-item"
-                        id={`settings-tab-${item.id}`}
-                        aria-selected={tab === item.id}
-                        aria-controls={`settings-panel-${item.id}`}
-                        tabIndex={tab === item.id ? 0 : -1}
-                        onClick={() => selectTab(item.id)}
-                      >
-                        <item.icon size={17} aria-hidden="true" />
-                        {item.label}
-                      </button>
+                    {foundTabs.map((item, index) => (
+                      <Fragment key={item.id}>
+                        {item.group &&
+                          item.group !== foundTabs[index - 1]?.group && (
+                            <span className="side-group" role="presentation">
+                              {item.group}
+                            </span>
+                          )}
+                        <button
+                          type="button"
+                          role="tab"
+                          className="side-item"
+                          id={`settings-tab-${item.id}`}
+                          aria-selected={tab === item.id}
+                          aria-controls={`settings-panel-${item.id}`}
+                          tabIndex={tab === item.id ? 0 : -1}
+                          onClick={() => selectTab(item.id)}
+                        >
+                          <item.icon size={17} aria-hidden="true" />
+                          {item.label}
+                        </button>
+                      </Fragment>
                     ))}
                   </div>
+                  {!foundTabs.length && (
+                    <p className="side-none">No setting has these words.</p>
+                  )}
                 </SideColumn>
                 <div className="ss-panels">
                   <SettingsPanel id="general" at={tab} tabs={tabs}>
-                    <ThemeField />
-                    <PermissionRows
-                      research={research}
-                      memory={memory}
-                      onResearch={setResearch}
-                      onMemory={setMemory}
-                    />
-                    {workspace.setup.composio && (
-                      <label className="permission-row">
-                        <input
-                          type="checkbox"
+                    <SettingsGroup
+                      title="What Dots may do"
+                      note="Each Dot has its own switches too. Off here is off for all of them, and a change stops active work."
+                    >
+                      <SwitchRow
+                        title="Public-page research"
+                        note="Read public web pages with the server's read-only browser."
+                        checked={research}
+                        onChange={setResearch}
+                      />
+                      <SwitchRow
+                        title="Use saved memories"
+                        note="Include what you asked FullDots to remember in new turns."
+                        checked={memory}
+                        onChange={setMemory}
+                      />
+                      {workspace.setup.composio && (
+                        <SwitchRow
+                          title="Connected apps"
+                          note="Use Gmail, Google Calendar, GitHub and other apps you connect through Composio."
                           checked={apps}
-                          onChange={(event) => setApps(event.target.checked)}
+                          onChange={setApps}
                         />
-                        <span>
-                          <strong>Connected apps</strong>
-                          <small>
-                            Let Dots use Gmail, Google Calendar, GitHub and
-                            other apps you connect through Composio. Each Dot
-                            also has its own switch. Turning this off stops
-                            active work.
-                          </small>
-                        </span>
-                      </label>
-                    )}
+                      )}
+                    </SettingsGroup>
                     {workspace.setup.composio &&
                       state.settings.composioAllowed && <ComposioAccounts />}
                     <TryFirstField value={tryFirst} onChange={setTryFirst} />
@@ -1510,6 +1572,62 @@ export function WorkspaceDialog({
                       </a>
                     </div>
                   </SettingsPanel>
+                  <SettingsPanel id="appearance" at={tab} tabs={tabs}>
+                    <AppearanceSettings dot={workspace.dots[0]} />
+                  </SettingsPanel>
+                  <SettingsPanel id="notifications" at={tab} tabs={tabs}>
+                    <NotificationSettings />
+                  </SettingsPanel>
+                  <SettingsPanel id="keyboard" at={tab} tabs={tabs}>
+                    <KeyboardSettings />
+                  </SettingsPanel>
+                  <SettingsPanel id="voice" at={tab} tabs={tabs}>
+                    {tab === 'voice' && (
+                      <>
+                        <SettingsGroup title="Calls">
+                          <SettingRow
+                            title={
+                              workspace.setup.voice
+                                ? 'Calls are ready'
+                                : 'Calls are off'
+                            }
+                            note={
+                              workspace.setup.voice
+                                ? 'Press the phone at the top of a chat to talk to its Dot.'
+                                : 'To talk to a Dot, set VOICE_API_KEY and VOICE_MODEL where FullDots runs, then restart it.'
+                            }
+                          />
+                        </SettingsGroup>
+                        <SpeechSettings
+                          value={state.settings.speechModel}
+                          onSave={(speechModel) =>
+                            mutate('/settings', 'PATCH', { speechModel })
+                          }
+                        />
+                      </>
+                    )}
+                  </SettingsPanel>
+                  <SettingsPanel id="app" at={tab} tabs={tabs}>
+                    {shell && <DesktopSettings bridge={shell} />}
+                  </SettingsPanel>
+                  <SettingsPanel id="data" at={tab} tabs={tabs}>
+                    {tab === 'data' && (
+                      <DataSettings
+                        counts={[
+                          ['Dots', workspace.dots.length],
+                          [
+                            'Chats',
+                            workspace.conversations.filter(
+                              (chat) => !chat.empty,
+                            ).length,
+                          ],
+                          ['Memories', state.memories.length],
+                          ['Flows', state.tasks.length],
+                        ]}
+                        onImport={() => selectTab('import')}
+                      />
+                    )}
+                  </SettingsPanel>
                   <SettingsPanel
                     id="models"
                     at={tab}
@@ -1535,12 +1653,6 @@ export function WorkspaceDialog({
                         <ChannelsSettings
                           dots={workspace.dots}
                           active={tab === 'channels'}
-                        />
-                        <SpeechSettings
-                          value={state.settings.speechModel}
-                          onSave={(speechModel) =>
-                            mutate('/settings', 'PATCH', { speechModel })
-                          }
                         />
                       </>
                     )}
@@ -1574,20 +1686,7 @@ export function WorkspaceDialog({
                     {importSeen && <ImportSettings dots={workspace.dots} />}
                   </SettingsPanel>
                   <SettingsPanel id="about" at={tab} tabs={tabs}>
-                    <div className="config-note">
-                      <strong>About</strong>
-                      <p>
-                        FullDots is an open source template <span>v0.1</span>.
-                        Fork it and make it your own.
-                      </p>
-                      <a
-                        href="https://github.com/asasemahmed/FullDots"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Make it your own ↗
-                      </a>
-                    </div>
+                    <AboutSettings />
                   </SettingsPanel>
                 </div>
               </div>

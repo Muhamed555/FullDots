@@ -52,6 +52,12 @@
   font-size: var(--text-xs);
   line-height: 1.5;
 }
+.fd-composer-files-note .loader-ring {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
 .fd-composer-files-note.is-error {
   color: var(--danger);
   /* One line per refused file. */

@@ -60,7 +60,7 @@ Send your Telegram bot a voice message while you walk, and FullDots sorts it. Yo
 
 ### Set it up
 
-Voice messages are off until you choose what turns speech into text, under **Settings → Channels → Voice messages**. The list shows the providers from **Settings → Models** that can do it.
+Voice messages are off until you choose what turns speech into text, under **Settings → Voice**. The list shows the providers from **Settings → Models** that can do it.
 
 | Provider          | Model FullDots fills in  | Where the recording goes |
 | ----------------- | ------------------------ | ------------------------ |
