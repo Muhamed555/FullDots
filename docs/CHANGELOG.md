@@ -2,7 +2,7 @@
 
 All notable changes to FullDots are listed here. The project follows [Semantic Versioning](https://semver.org), and releases before 1.0 may have changed without notice.
 
-## 2.8.0 (2026-12-25)
+## 2.8.0 (2026-12-26)
 
 Replies that say what happened, code and formulas you can read, and a Store that gets you to the end.
 
