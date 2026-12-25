@@ -152,7 +152,6 @@ it('counts what needs the owner on the sidebar Inbox only when something is wait
         workspace={workspace}
         dot={dot}
         view="chat"
-        spaceId=""
         taskCount={0}
         memoryCount={0}
         approvalCount={approvalCount}
@@ -168,8 +167,6 @@ it('counts what needs the owner on the sidebar Inbox only when something is wait
         onRenameThread={async () => true}
         onDeleteThreads={async () => true}
         onExportThread={async () => true}
-        onOpenPage={() => {}}
-        onOpenFile={() => {}}
         onView={() => {}}
         onDialog={() => {}}
       />,

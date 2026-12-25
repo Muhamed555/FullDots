@@ -204,3 +204,22 @@ describe('usage API', () => {
     expect(missing.status).toBe(404);
   });
 });
+
+it('serves what the Usage, Library and Flows pages draw', async () => {
+  const { store, workspace, platform: p } = platform();
+  const app = createApp({
+    store,
+    runner: new Runner(store, { mode: 'sample', baseUrl: '' }),
+    config: { mode: 'sample', baseUrl: '' },
+    platform: p,
+  });
+  const get = async (path: string) => (await app.request(`/api${path}`)).json();
+  const [space] = workspace.spaces();
+  workspace.pages.create(space!.id, { title: 'Plan', content: '' });
+  expect(await get('/library')).toMatchObject({
+    pages: [{ title: 'Plan', spaceId: space!.id }],
+    files: [],
+  });
+  expect(await get('/runs')).toEqual({ runs: [] });
+  expect(await get('/usage')).toMatchObject({ daily: [] });
+});

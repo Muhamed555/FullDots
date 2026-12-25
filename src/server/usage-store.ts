@@ -101,6 +101,18 @@ export class UsageStore {
       .map(toModelTokens);
   }
 
+  /** The same, for each Dot and day apart. */
+  daily(since: string): (ModelTokens & { dotId: string; day: string })[] {
+    return this.db
+      .prepare('SELECT * FROM model_usage WHERE day>=? ORDER BY day, dotId')
+      .all(since)
+      .map((row) => ({
+        ...toModelTokens(row),
+        dotId: String(row.dotId),
+        day: String(row.day),
+      }));
+  }
+
   /** Everything a Dot used from a day on, also from before the model was kept. */
   total(
     dotId: string,

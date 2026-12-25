@@ -151,10 +151,21 @@ describe('MessageActions', () => {
 
   it('offers Branch, Pin and Copy on a Dot reply, and shows a pin as pressed', () => {
     const html = renderToStaticMarkup(
-      <MessageActions role="assistant" pinned canRetry {...handlers} />,
+      <MessageActions role="assistant" pinned {...handlers} />,
     );
     expect(html).not.toContain('Edit and resend');
     expect(html).not.toContain('aria-label="Retry"');
+    // The reply to the owner's last message can be asked for again.
+    expect(
+      renderToStaticMarkup(
+        <MessageActions
+          role="assistant"
+          pinned={false}
+          canRetry
+          {...handlers}
+        />,
+      ),
+    ).toContain('aria-label="Retry"');
     expect(html).toContain('aria-label="Branch from here"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('title="Unpin from the top of the chat"');

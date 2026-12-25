@@ -37,7 +37,7 @@ export const WRITE_WARNING = 'This can change things outside FullDots';
 export const DESTRUCTIVE_WARNING = 'These can delete or overwrite data';
 export const NOT_CONNECTED_HINT = 'Not connected yet';
 export const NO_CONNECTORS_HINT =
-  'No connectors yet. Add one in Settings → Connectors.';
+  'No connectors yet. Add one in Store → Connectors.';
 
 /** Tool names a grant currently allows, given the connector's tool list. */
 export function grantedNames(
@@ -247,7 +247,7 @@ export function DotConnectorGrants({
           <p>
             {connectors.length === 0
               ? NO_CONNECTORS_HINT
-              : 'All connectors are turned off. Turn one on in Settings → Connectors.'}
+              : 'All connectors are turned off. Turn one on in Store → Connectors.'}
           </p>
         </div>
       ) : (

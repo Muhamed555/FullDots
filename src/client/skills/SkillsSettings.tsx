@@ -1,4 +1,4 @@
-// Settings → Skills: write down how a job is done, or open a SKILL.md file, and turn it on for Dots.
+// Store → Skills: write down how a job is done, or open a SKILL.md file, and turn it on for Dots.
 import {
   useCallback,
   useEffect,

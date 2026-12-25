@@ -2,6 +2,54 @@
 
 All notable changes to FullDots are listed here. The project follows [Semantic Versioning](https://semver.org), and releases before 1.0 may have changed without notice.
 
+## 2.6.0 (2026-12-25)
+
+A new way around FullDots. Chats work like a messenger, everything about a Dot is one click away, and what a Dot makes opens where you are: tables, Word and Excel files, and web pages that run. Dots also leave their computer alone unless a task needs it.
+
+### Upgrading from 2.5
+
+1. **On Windows,** the app updates itself.
+2. **On macOS,** download the new `.dmg` and replace FullDots in Applications. Open it once and close the notice, then choose **Open Anyway** in **System Settings → Privacy & Security**.
+3. **On Linux,** install the new `.deb`.
+4. **On a server,** back up, pull `v2.6.0`, then run `npm ci` (from source), or rebuild or pull the images. The Dot computer images have not changed.
+
+What works differently from the start:
+
+- **Web search no longer opens a Dot's computer.** To search in the computer's browser first, as before, set `WEB_SEARCH_PROVIDER=browser`.
+- **The computer panel does not open by itself.** The steps show in the chat, and the computer has a page of its own.
+- **Scheduled and activity** is now **Flows**, and Settings is a page instead of a dialog.
+
+### Added
+
+- **Pictures in the chat.** Ask a Dot for pictures and it shows them, with a viewer to go through them, instead of a list of links.
+- **Steps.** What a Dot thinks and the tools it uses show as one list of steps while it works, and fold away when the reply starts.
+- **Retry** is also on the latest reply.
+- **Usage**, a page of its own: tokens and estimated cost of the last 7 or 30 days, by Dot, model or day, with budgets and model prices.
+- **Flows** draws every schedule and trigger as one line, from what starts it to the Dot and what it does, with its last runs. It takes the place of Scheduled and activity.
+- **Library** shows the pages and files of all Spaces together, with a look inside pictures and text files.
+- **Chats like a messenger.** A Dot's row shows what was said last and when, and marks replies you have not seen. The chats you open are tabs along the top until you close them, with messages in the Dot's colour and dates between them.
+- **More ways to start a chat:** with any Dot from the arrow beside **New chat**, with **+** or **Alt+N**, or as a copy of the chat you are in.
+- **About a Dot.** Click the open Dot for everything about it in a panel beside the chat, and change it there.
+- **The provider and model** of the open Dot, with its thinking effort, are in the strip along the top. The list starts with the provider you chose in Settings.
+- **HTML files run live** in a sandbox that cannot reach FullDots, your data or the network. You can let one load styles, scripts and pictures from the web.
+- **Word and Excel files** open in FullDots. Tables have a search box and understand semicolons, and source code files show as text.
+- **Store** brings connectors, skills, prompts and ready-made Dots and teams together.
+
+### Changed
+
+- **A new way around.** Every place is an icon on the left that never moves, and the column beside it follows the page. Pages open at once and keep what you were doing, and Back and Forward work. Settings is a page instead of a dialog. With the sidebar closed, only the places are left.
+- **The computer is a page of its own.** Its button opens it and starts it. It no longer shares a panel with files, and no longer opens by itself.
+- **Dots use their computer only when a task needs one.** Web search no longer opens the computer's browser first; it does so only when DuckDuckGo refuses to answer, or with `WEB_SEARCH_PROVIDER=browser`.
+- **A calmer chat.** A slim header, a message box with its buttons inside, text that fades in as it is written, and the shape of a chat while it loads.
+
+### Fixed
+
+- The model shown for a Dot stayed the old one after you chose another default in Settings.
+- Tables broke words in the middle in narrow columns.
+- A finished reply listed a tool before the thought that led to it.
+- A turn broke off with "Run ended without emitting a terminal event" when a model shared what it thought and then used a tool.
+- The development server showed a blank page, because it sent `src/client/api.ts` to the backend.
+
 ## 2.5.0 (2026-12-25)
 
 Repeating tasks get faster by themselves, work gets finished while you are away and waits for your signature, and what a Dot changed can be taken back with one click. Dots also learn how you work, from skills you write once and from your corrections, and show you what a new rule would do before you keep it.

@@ -2,7 +2,7 @@
 
 Dots can work without you in the chat. Scheduled tasks, standing goals and triggers each start a turn in a conversation on the server, even with the browser closed. Every one of those turns follows the usual rules: one turn per Dot at a time, approvals for risky actions, owner handoff for passwords and codes, and the limits in `.env`.
 
-Open **Scheduled and activity** (the clock in the sidebar footer) to see everything that runs in the background: triggers, token use per Dot, and the task list.
+Open **Flows** in the sidebar to see everything that runs in the background. Each schedule and trigger is drawn as one line: what starts it, the Dot that does it, and what it does, with a mark for each of its last runs. **New flow** adds one. Tasks that run once are listed below. What your Dots use and cost is on the **Usage** page.
 
 ## Scheduled tasks and goals
 
@@ -70,7 +70,7 @@ Turn on **Hold what goes out** when a task should prepare messages or changes, b
 
 A repeating task often begins the same way: read these three pages, search for this. Normally each of those steps waits for the model, which has to work out again what it worked out yesterday. FullDots watches the runs of a **Repeat** or **Check** task instead. When three of them began with the same reading steps, it does those steps itself, several at the same time where it can, and the model starts with the results in front of it. The run is faster and uses fewer tokens.
 
-Open the task in **Scheduled and activity** to see **Knows this by heart**: the steps, and the model calls and time of a run before and now.
+Open the task in **Flows** to see **Knows this by heart**: the steps, and the model calls and time of a run before and now.
 
 - **Only reading.** It learns web searches, public pages, pages and files in Spaces, reading a [skill](SKILLS.md), and connector tools that are marked read-only and that you have not set to **Ask**, **Never** or a rule. It stops at the first step that is anything else. Whatever writes, sends, clicks or buys is decided by the model in every run, and your approvals and rules apply to every step as before.
 - **No guessing.** A value may stay the same, move with the date, or come from an earlier result, such as the id of the newest page. When more than one of these fits the runs so far and they no longer give the same value, the model takes over. It also takes over when a step fails, and FullDots then learns the job again.
@@ -165,7 +165,7 @@ For example, only failed payments above 100: `type` **is** `invoice.payment_fail
 - **Fields** are paths into the JSON of the event, such as `data.object.status` or `labels.0.name`. An empty field stands for the whole event, which is also how to search a plain text body.
 - **A missing field** matches nothing, not even **is not**.
 - **Capital letters** make no difference.
-- **Skipped events** are counted in **Scheduled and activity**, where the funnel button changes the rules of an existing trigger. A caller gets the answer 200 with `skipped: true`. FullDots keeps nothing else of a skipped event.
+- **Skipped events** are counted in **Flows**, where the funnel button changes the rules of an existing trigger. A caller gets the answer 200 with `skipped: true`. FullDots keeps nothing else of a skipped event.
 - **For a poll trigger,** the rules look at the new answer of the tool, after it has changed.
 
 ## Token use, costs and budgets
@@ -174,7 +174,7 @@ FullDots records the tokens each Dot uses per UTC day, from the usage the model 
 
 ### What it costs
 
-Open **Model prices** in **Scheduled and activity** and enter what your provider charges for the models your Dots used: US dollars per million tokens, for input and output. If the provider has a lower price for cached input, enter that too, because long chats and repeating tasks use a lot of it; without it, cached input counts at the full price. Each Dot then shows an estimate for today and this month, such as "about $0.31 today · about $4.20 month".
+Open **Model prices** on the **Usage** page and enter what your provider charges for the models your Dots used: US dollars per million tokens, for input and output. If the provider has a lower price for cached input, enter that too, because long chats and repeating tasks use a lot of it; without it, cached input counts at the full price. Each Dot then shows an estimate for today and this month, such as "about $0.31 today · about $4.20 month".
 
 - **Your prices only.** FullDots does not look prices up and has no list of its own. Your provider's bill decides.
 - **Earlier days count too.** A price that you enter or correct applies to all recorded days, also those before a provider changed it.
@@ -183,7 +183,7 @@ Open **Model prices** in **Scheduled and activity** and enter what your provider
 
 ### What a run costs, before it starts
 
-Click a task in **Scheduled and activity** to see what a run of it usually costs and how long it takes, for example "Usually about $0.35 and 5 min, at the high end about $0.60 and 9 min. From its last 14 runs."
+Click a task in **Flows** to see what a run of it usually costs and how long it takes, for example "Usually about $0.35 and 5 min, at the high end about $0.60 and 9 min. From its last 14 runs."
 
 - **From its own runs.** The estimate is the middle of the last 20 finished runs of this task, and the high end is what nine of ten stayed within. A task that has not run yet says "No history yet" instead of a guess.
 - **Tokens when there is no price.** Enter the price of the model, and the earlier runs get their dollars too.

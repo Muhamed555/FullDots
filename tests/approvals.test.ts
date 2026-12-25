@@ -83,18 +83,18 @@ const NOTE = 'Not now, please.';
 
 it('keeps desktop typing approval bound to the full text and its preview out of the tool result', async () => {
   const first = rig();
-  const waiting = await first.before('desktop_type', { text: 'abc' });
+  const waiting = await first.before('desktop_type', { text: 'xyz' });
   const [row] = first.svc.approvals.list();
-  expect(first.svc.approvals.forOwner(row).argsPreview).toBe('abc');
-  expect(JSON.stringify(waiting)).not.toContain('abc');
+  expect(first.svc.approvals.forOwner(row).argsPreview).toBe('xyz');
+  expect(JSON.stringify(waiting)).not.toContain('xyz');
   first.svc.service.decide(row.id, 'approve');
   const changed = rig({ svc: first.svc, resume: row.id });
-  expect(await changed.before('desktop_type', { text: 'abd' })).toMatchObject({
+  expect(await changed.before('desktop_type', { text: 'xyw' })).toMatchObject({
     type: 'skip',
   });
   expect(first.svc.approvals.get(row.id)?.status).toBe('approved');
   const exact = rig({ svc: first.svc, resume: row.id });
-  expect(await exact.before('desktop_type', { text: 'abc' })).toBeUndefined();
+  expect(await exact.before('desktop_type', { text: 'xyz' })).toBeUndefined();
   expect(first.svc.approvals.get(row.id)?.status).toBe('consumed');
 });
 

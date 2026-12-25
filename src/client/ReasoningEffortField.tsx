@@ -17,11 +17,13 @@ export function ReasoningEffortField({
   value,
   onChange,
   providerId,
+  id: fieldId = 'dot-effort',
 }: {
   value: ReasoningEffort | null;
   onChange: (value: ReasoningEffort | null) => void;
   /** The provider of the chosen model; null is the default one. */
   providerId: string | null;
+  id?: string;
 }) {
   const [data, setData] = useState<Providers>();
   useEffect(() => {
@@ -39,15 +41,15 @@ export function ReasoningEffortField({
     !!provider && !modelPreset(provider.presetId)?.effortField;
   return (
     <>
-      <label className="dlg-label" htmlFor="dot-effort">
+      <label className="dlg-label" htmlFor={fieldId}>
         Thinking effort
       </label>
       <select
-        id="dot-effort"
+        id={fieldId}
         className="dlg-input dlg-select"
         value={unavailable ? '' : (value ?? '')}
         disabled={unavailable}
-        aria-describedby="dot-effort-help"
+        aria-describedby={`${fieldId}-help`}
         onChange={(event) =>
           onChange((event.target.value || null) as ReasoningEffort | null)
         }
@@ -59,7 +61,7 @@ export function ReasoningEffortField({
           </option>
         ))}
       </select>
-      <p className="dlg-hint" id="dot-effort-help">
+      <p className="dlg-hint" id={`${fieldId}-help`}>
         {unavailable
           ? `FullDots cannot set this for ${provider.name}. The model decides itself how long it thinks.`
           : 'Low answers sooner and costs less; High takes longer and suits hard problems. Only for models that think before they answer.'}

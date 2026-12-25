@@ -1,10 +1,17 @@
+import { useMessageTimes } from './chat-moments';
 import { z } from 'zod';
 import { PageReviewCard } from './PageReviewCard';
 import { pageReviewSchema, pageReviewTool } from '../shared/page-review';
 import { contextualMessage, type PageContext } from './page-context';
 import { api } from './api';
 import type { Page } from '../server/pages';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import {
   CopilotChatToolCallsView,
   useRenderTool,
@@ -16,12 +23,8 @@ import { FilePlus, Clock3, Zap, Phone, PhoneOff } from 'lucide-react';
 import { ChatTranscript, isInternalVoiceReceipt } from './ChatTranscript';
 import { CodingProgress, useCodingProgress } from './CodingProgress';
 import {
-  ComputerAutoOpen,
   approvalIds,
   handoffIds,
-  isActivityTool,
-  hasResultCard,
-  isComputerTool,
   toolResults,
   type PaneItem,
 } from './chat-turns';
@@ -32,8 +35,9 @@ import type {
   Dot,
   Handoff,
 } from '../shared/types';
-import { Mascot, dotLook } from './Mascot';
+import { Mascot, dotLook, dotPalette } from './Mascot';
 import { activityText, turnActivity } from './turn-activity';
+import { ChatSkeleton, WorkingLine } from './thinking/Thinking';
 import { useVoice } from './useVoice';
 import { CallView } from './CallView';
 import {
@@ -79,7 +83,6 @@ import {
 import { useReceipts } from './receipt/useReceipts';
 import { StopEverything } from './lanes/StopEverything';
 import { isOwnAgentError } from './lanes/lane-model';
-import { isLaneTool } from '../shared/lanes';
 // These tools draw no UI of their own, so their arguments are not inspected.
 const anyArguments = z.looseObject({});
 /** The code CopilotKit reports when a conversation could not be loaded. */
@@ -113,7 +116,8 @@ export function Chat({
   onSchedule: () => void;
   /** Adds a webhook or poll trigger that starts work in this conversation. */
   onTrigger?: () => void;
-  onComputer?: () => void;
+  /** Opens the computer page: this Dot's, or a teammate's with its own chat. */
+  onComputer?: (dotId?: string, threadId?: string) => void;
   /** Shows a file or page a Dot saved beside the chat. */
   onOpenItem?: (item: PaneItem) => void;
   /** Opens another conversation: a branch made from this one. */
@@ -192,7 +196,6 @@ export function Chat({
   const sent = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
   const followOutput = useRef(true);
-  const autoOpen = useRef(new ComputerAutoOpen());
   // The reason a turn failed, as the server reported it (for example "401 API key expired.").
   const runError = useRef('');
   /** The owner ended this turn, so a missing reply is not a problem to report. */
@@ -293,7 +296,6 @@ export function Chat({
     stopped.current = false;
     setRunning(true);
     followOutput.current = true;
-    autoOpen.current.beginTurn(agent.messages);
     attach.beginLocalRun();
     const asked = agent.messages.findLast((message) => message.role === 'user');
     try {
@@ -317,7 +319,6 @@ export function Chat({
       );
     } finally {
       attach.endLocalRun();
-      autoOpen.current.endTurn();
       setRunning(false);
     }
   };
@@ -363,7 +364,9 @@ export function Chat({
     const routed = await room.send(text, content);
     if (routed === 'cancelled') giveBack();
     if (routed !== 'host') return;
-    agent.addMessage({ id: crypto.randomUUID(), role: 'user', content });
+    const id = crypto.randomUUID();
+    stamp(id);
+    agent.addMessage({ id, role: 'user', content });
     await runTurn();
   };
   useEffect(() => {
@@ -391,20 +394,6 @@ export function Chat({
     if (followOutput.current)
       bottom.current?.scrollIntoView({ behavior: 'instant', block: 'end' });
   }, [growth]);
-  // Open the computer panel the first time a turn starts using the computer.
-  const computerCallCount = agent.messages.reduce(
-    (total, message) =>
-      total +
-      (message.role === 'assistant'
-        ? (message.toolCalls?.filter((call) =>
-            isComputerTool(call.function.name),
-          ).length ?? 0)
-        : 0),
-    0,
-  );
-  useEffect(() => {
-    if (onComputer && autoOpen.current.shouldOpen(agent.messages)) onComputer();
-  }, [computerCallCount, running, agent, onComputer]);
   useEffect(() => {
     if (paused && voice.status !== 'idle') void voice.end();
   }, [paused]);
@@ -451,6 +440,7 @@ export function Chat({
     dot.id,
     (id) => dots?.find((item) => item.id === id)?.name,
   );
+  const [times, stamp] = useMessageTimes(thread.id);
   const receipts = useReceipts(
     thread.id,
     running
@@ -625,23 +615,16 @@ export function Chat({
   const visible = agent.messages.filter(
     (message) =>
       !isInternalVoiceReceipt(message) &&
-      ['user', 'assistant'].includes(message.role) &&
+      ['user', 'assistant', 'reasoning'].includes(message.role) &&
       ((typeof message.content === 'string' && message.content.trim()) ||
-        (message.role === 'assistant' &&
-          message.toolCalls?.some(
-            (call) =>
-              isActivityTool(call.function.name) ||
-              isLaneTool(call.function.name) ||
-              call.function.name === 'request_approval' ||
-              call.function.name === 'request_handoff' ||
-              hasResultCard(call.function.name) ||
-              call.function.name === pageReviewTool.name,
-          ))),
+        (message.role === 'assistant' && !!message.toolCalls?.length)),
   );
   // Retry sends the owner's message again as a new turn; the earlier answer stays (folded).
   const retry = (message: Message) => {
     if (working || !loaded || !contextReady || paused) return;
-    agent.addMessage(retryMessage(message, crypto.randomUUID()));
+    const id = crypto.randomUUID();
+    stamp(id);
+    agent.addMessage(retryMessage(message, id));
     void runTurn();
   };
   const actions = useMessageActions({
@@ -668,7 +651,10 @@ export function Chat({
     focusBox: () => actions.composerRef.current?.focus(),
   });
   return (
-    <div className="live-chat">
+    <div
+      className="live-chat"
+      style={{ '--chat-tint': dotPalette(dot).dark } as CSSProperties}
+    >
       <header className="chat-persona">
         <Mascot
           identity={dot.id}
@@ -796,7 +782,11 @@ export function Chat({
             160;
         }}
       >
-        {!visible.length && (
+        {!visible.length &&
+          !loaded &&
+          !error &&
+          initialPrompt === undefined && <ChatSkeleton />}
+        {!visible.length && (loaded || initialPrompt !== undefined) && (
           <div className="chat-welcome">
             <span className="eyebrow">A LITTLE SPACE TO THINK</span>
             <h1>What’s on your mind?</h1>
@@ -820,14 +810,16 @@ export function Chat({
               messages={visible}
               calls={calls}
               receipts={receipts}
+              times={times}
               allMessages={agent.messages}
               running={running}
               dotName={dot.name}
-              onViewComputer={onComputer}
+              onViewComputer={onComputer && (() => onComputer())}
               onOpenItem={onOpenItem}
               onTakeOver={
                 onComputer
-                  ? () => takeOverHere({ dotId: dot.id, open: onComputer })
+                  ? () =>
+                      takeOverHere({ dotId: dot.id, open: () => onComputer() })
                   : undefined
               }
               approvals={approvals}
@@ -845,20 +837,21 @@ export function Chat({
           </AssumptionsContext.Provider>
           <CodingProgress progress={codingProgress} />
         </LanesContext.Provider>
-        {lanes.announcer}
-        {working && (
-          <div className="thinking">
-            <span />
-            <span />
-            <span />
-            <span>{workingName} is thinking</span>
-          </div>
+        {working && activity.kind !== 'typing' && (
+          <WorkingLine
+            label={
+              activity.kind === 'using-tool'
+                ? activityText(activity)
+                : `${workingName} is thinking`
+            }
+          />
         )}
+        {lanes.announcer}
         <div ref={bottom} />
       </div>
       {contextError && (
         <div className="chat-error" role="alert">
-          {contextError}
+          <span>{contextError}</span>
           <button onClick={() => setContextAttempt((value) => value + 1)}>
             Retry context
           </button>
@@ -866,9 +859,11 @@ export function Chat({
       )}
       {(error || voice.error) && (
         <div className="chat-error" role="alert">
-          {busy === 'thread'
-            ? threadRunningMessage(room.runningName)
-            : error || voice.error}
+          <span>
+            {busy === 'thread'
+              ? threadRunningMessage(room.runningName)
+              : error || voice.error}
+          </span>
           {error && busyWithOther && (
             <>
               <button onClick={() => void runTurn()} disabled={running}>
@@ -895,9 +890,11 @@ export function Chat({
       )}
       {room.error && (
         <div className="chat-error" role="alert">
-          {busyKind(room.error) === 'thread'
-            ? threadRunningMessage(room.runningName)
-            : room.error}
+          <span>
+            {busyKind(room.error) === 'thread'
+              ? threadRunningMessage(room.runningName)
+              : room.error}
+          </span>
           {room.hasPending && (
             <>
               <button onClick={room.retry} disabled={room.dispatching}>

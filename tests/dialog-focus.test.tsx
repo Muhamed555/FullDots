@@ -366,7 +366,7 @@ describe('each dialog keeps focus inside and gives it back', () => {
     );
   });
 
-  it('Settings, whose hidden tabs stay in the page after the one showing', async () => {
+  it('Settings is a page: it takes no focus and leaves the keys alone', async () => {
     const onClose = vi.fn();
     await open(
       <WorkspaceDialog
@@ -377,19 +377,10 @@ describe('each dialog keeps focus inside and gives it back', () => {
         mutate={async () => true}
       />,
     );
-    // The About panel after Channels is hidden but its links are still in the page. Tab must not
-    // fall into them from the last control showing.
-    const last = 'Save voice messages';
-    const button = roots[0]!.root.find(
-      (node) => node.type === 'button' && node.children.join('') === last,
-    );
-    dom.el(button).focus();
-    await press('Tab');
-    expect(focusedName()).toBe('Close dialog');
-    await press('Tab', true);
-    expect(focusedName()).toBe(last);
+    // Still on what opened it.
+    expect(focusedName()).toBe('button');
     await press('Escape');
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('the trigger dialog', async () => {

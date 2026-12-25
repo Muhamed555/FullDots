@@ -4,7 +4,7 @@
 // it and every tool call is attached to it. A short line said before acting ("Let me open the page.")
 // and the answer given after the work then run together in one bubble, and the transcript cannot tell
 // which came first. Here, text that resumes after tool calls starts a new message, and a tool call is
-// attached to the message that is current when it starts, so the transcript reads in the order things
+// attached to the message that is current when it starts. A thought after tool calls starts one too, so the transcript reads in the order things
 // happened.
 import { randomUUID } from 'node:crypto';
 import { EventType, type BaseEvent } from '@ag-ui/core';
@@ -30,6 +30,12 @@ export class TurnMessages {
   map(event: BaseEvent): BaseEvent[] {
     const chunk = event as Chunk;
     if (event.type === EventType.TEXT_MESSAGE_CHUNK) return this.text(chunk);
+    // Clients put a tool's result right after the message that called it, so calls made before and after a
+    // thought must not share one.
+    if (event.type === EventType.REASONING_START && this.afterTools) {
+      this.nextSegment();
+      this.shown = false;
+    }
     if (event.type === EventType.TOOL_CALL_START) {
       this.base ??= chunk.parentMessageId;
       this.segment ??= this.base;
@@ -52,6 +58,11 @@ export class TurnMessages {
     } as Chunk);
   }
 
+  private nextSegment() {
+    this.segment = `${this.base}-${++this.count}`;
+    this.afterTools = false;
+  }
+
   private text(chunk: Chunk): BaseEvent[] {
     this.base ??= chunk.messageId;
     this.segment ??= this.base;
@@ -63,10 +74,7 @@ export class TurnMessages {
     // Leading blank space would make an empty-looking bubble, or one that starts with a gap.
     const delta = chunk.delta.trimStart();
     if (!delta) return [];
-    if (this.afterTools) {
-      this.segment = `${this.base}-${++this.count}`;
-      this.afterTools = false;
-    }
+    if (this.afterTools) this.nextSegment();
     this.shown = true;
     return [{ ...chunk, messageId: this.segment, delta } as BaseEvent];
   }

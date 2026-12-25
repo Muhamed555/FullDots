@@ -1037,7 +1037,7 @@ describe('starting the browser sign-in', () => {
   });
 });
 
-describe('Settings dialog tabs', () => {
+describe('Settings and Store tabs', () => {
   const workspace = {
     spaces: [],
     dots: [],
@@ -1046,7 +1046,7 @@ describe('Settings dialog tabs', () => {
   const state = {
     settings: { researchAllowed: true, memoryAllowed: true },
   } as unknown as State;
-  const render = (tab?: 'general' | 'models' | 'connectors' | 'about') =>
+  const render = (tab?: 'general' | 'models' | 'connectors' | 'skills') =>
     renderToStaticMarkup(
       <WorkspaceDialog
         dialog={{ type: 'settings', ...(tab ? { tab } : {}) }}
@@ -1064,11 +1064,8 @@ describe('Settings dialog tabs', () => {
     const labels = [
       'General',
       'Models',
-      'Connectors',
       'Computers',
       'Channels',
-      'Prompts',
-      'Skills',
       'Private names',
       'Import',
       'About',
@@ -1077,7 +1074,7 @@ describe('Settings dialog tabs', () => {
     for (const label of labels) expect(html).toContain(label);
     expect(html).toMatch(/id="settings-tab-general"[^>]*aria-selected="true"/);
     expect(html).toMatch(
-      /id="settings-tab-connectors"[^>]*aria-selected="false"/,
+      /id="settings-tab-computers"[^>]*aria-selected="false"/,
     );
     // Roving tabindex: only the selected tab is in the tab order.
     expect(html).toMatch(/id="settings-tab-general"[^>]*tabindex="0"/);
@@ -1089,15 +1086,18 @@ describe('Settings dialog tabs', () => {
     expect(html).not.toContain('Loading models');
   });
 
-  it('opens straight on the Connectors tab without a Save button', () => {
+  it('opens the Store straight on Connectors, without a Save button', () => {
     const html = render('connectors');
     expect(html).toMatch(
       /id="settings-tab-connectors"[^>]*aria-selected="true"/,
     );
     expect(html).toContain('Loading connectors');
     expect(html).not.toContain('>Save<');
-    // The about copy stays in its own (hidden) panel.
-    expect(html).toMatch(/id="settings-panel-about"[^>]*hidden=""/);
+    // What a Dot can be given is in the Store only, and the settings are not.
+    for (const label of ['Skills', 'Prompts', 'Dots and teams'])
+      expect(html).toContain(label);
+    expect(html).not.toContain('settings-panel-about');
+    expect(html).toMatch(/id="settings-panel-skills"[^>]*hidden=""/);
   });
 
   it('remembers nothing, and does not throw, when storage is unavailable', () => {

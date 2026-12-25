@@ -16,6 +16,7 @@ import type {
   Memory,
   Result,
   Run,
+  RunMark,
   Settings,
   Task,
   TaskEvent,
@@ -244,6 +245,16 @@ export class Store {
             : 'Task added to the queue.',
     );
     return this.task(id)!;
+  }
+  /** The newest runs of every task, the oldest first, without what they found. */
+  recentRuns(each = 12): RunMark[] {
+    return this.db
+      .prepare(
+        `SELECT id, taskId, status, startedAt, finishedAt FROM (
+           SELECT *, ROW_NUMBER() OVER (PARTITION BY taskId ORDER BY startedAt DESC, rowid DESC) AS place FROM runs
+         ) WHERE place<=? ORDER BY startedAt, id`,
+      )
+      .all(each) as unknown as RunMark[];
   }
   detail(id: string): Detail | undefined {
     const task = this.task(id);

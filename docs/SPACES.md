@@ -6,7 +6,7 @@ A **Space** is a named workspace for the work you keep. It holds **pages** (rich
 
 Opening a Space shows its library: every page and file on one shelf.
 
-- **Tabs** pick a kind: Pages, Images, Documents (PDF, Markdown, text, HTML), Data (CSV, JSON) and Other. Each shows how many there are.
+- **Tabs** pick a kind: Pages, Images, Documents (PDF, Word, Markdown, text, HTML), Data (CSV, Excel, JSON) and Other. Each shows how many there are.
 - **Made by** names who made each item: you, or one of your Dots. When a Dot has saved something to the Space, its face appears above the shelf, and choosing it shows only that Dot's work.
 - **The shelf** is split into Today, This week and Earlier. Sort by name for one run from A to Z, and switch between a grid and a list with the buttons beside the search box.
 - Pictures are shown as pictures, a page shows its opening lines, and other files show their kind.
@@ -76,16 +76,18 @@ What practice can and cannot do:
 
 Open a Space and choose **Upload files**, or drop files on the library. Files appear in the library and in the Spaces panel (the folder button in the sidebar footer), under the page they belong to.
 
-| File                                    | Shown as                                                                                                 |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `.csv`, `.tsv`                          | A table with sticky headers and sortable columns. The first 5,000 rows are shown; download for the rest. |
-| `.md`                                   | Rendered Markdown.                                                                                       |
-| `.html`, `.htm`                         | A **Preview** tab (a static page in a locked-down frame) and a **Source** tab.                           |
-| `.txt`, `.log`                          | Text.                                                                                                    |
-| `.json`                                 | Pretty-printed text.                                                                                     |
-| `.png`, `.jpg`, `.gif`, `.webp`, `.svg` | The image.                                                                                               |
-| `.pdf`                                  | The browser's PDF viewer.                                                                                |
-| Anything else                           | A download, with no preview.                                                                             |
+| File                                    | Shown as                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `.csv`, `.tsv`                          | A table you can sort and search. The first 5,000 rows are shown; download for the rest.                |
+| `.xlsx`                                 | The same table, with a tab for each sheet. Formulas show their last result.                            |
+| `.docx`                                 | A page with its headings, lists, tables, links and pictures, without headers, footers and page breaks. |
+| `.md`                                   | Rendered Markdown.                                                                                     |
+| `.html`, `.htm`                         | A **Page** tab, where the page runs live in a sandbox, and a **Source** tab.                           |
+| `.txt`, `.log` and source code          | Text.                                                                                                  |
+| `.json`                                 | Pretty-printed text.                                                                                   |
+| `.png`, `.jpg`, `.gif`, `.webp`, `.svg` | The image.                                                                                             |
+| `.pdf`                                  | The browser's PDF viewer.                                                                              |
+| Anything else                           | A download, with no preview.                                                                           |
 
 Every file has **Download**, **Rename**, **Delete** and **New window**, and text files have **Copy**. A link to a file is `/#/spaces/<space>/files/<file>`; opening it shows the viewer.
 
@@ -99,9 +101,10 @@ Two files in one place never share a name: a clash becomes `report (2).csv`.
 ### Security
 
 - The server decides a file's type from its name and ignores any type a client sends.
-- An HTML file is previewed only in a frame with every sandbox restriction on: no scripts, no forms, no popups and no access to FullDots or its data. FullDots' own security policy also blocks anything the page tries to load from the network, so it shows as a static page. Opened by its address, it is plain text.
-- Scripts and other active formats are kept only as downloads. They are never shown.
-- A file's address is served with `nosniff` and a sandboxing Content Security Policy, and the viewer shows text, images and PDFs from blobs, so nothing in a stored file runs in the app.
+- An HTML file runs only in a sandboxed frame with an origin of its own. Its scripts work, but it cannot read FullDots, your data or your sign-ins, open windows, send forms or call the network. The frame gets the page from a random address that works for 10 minutes and shows that one file. Opened by its normal address, the file is plain text.
+- **Load styles, scripts and pictures from the web** is off each time you open a page. A page you allow it can reach other servers, and so could send them what is written in the page itself. Turn it on for pages you trust.
+- Source code is shown as text. Other active formats are kept only as downloads.
+- A file's address is served with `nosniff` and a sandboxing Content Security Policy, and the viewer shows text, images, PDFs, Word and Excel files from blobs. Your browser reads Word and Excel files itself; they are not sent anywhere.
 - Files follow the same owner checks as every other API route.
 
 ## Files from a Dot

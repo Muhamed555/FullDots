@@ -161,7 +161,7 @@ export function spaceFileTools(deps: SpaceFileToolDeps) {
     defineTool({
       name: 'save_space_file',
       description:
-        'Save text you wrote as a file in a Space: a CSV or TSV table, a Markdown report, an HTML page (shown safely without scripts), JSON or plain text. The name decides how it is shown, so give it the right extension. A card for it appears in the chat.',
+        'Save text you wrote as a file in a Space: a CSV or TSV table, a Markdown report, an HTML page (it runs live in a sandbox without network access, so put its styles, scripts and data in the file itself), JSON or plain text. The name decides how it is shown, so give it the right extension. A card for it appears in the chat.',
       parameters: z
         .object({
           name: z

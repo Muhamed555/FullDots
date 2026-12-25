@@ -15,6 +15,13 @@ export interface RowMenuItem {
   label: string;
   icon?: ReactNode;
   danger?: boolean;
+  /** Quiet text at the end: a time, a shortcut. */
+  hint?: string;
+  /** The one that is open now. */
+  current?: boolean;
+  unread?: boolean;
+  /** A line above it starts another part of the menu. */
+  divider?: boolean;
   onSelect: () => void;
 }
 
@@ -26,11 +33,13 @@ export function RowMenu({
   label,
   items,
   className = '',
+  icon = <MoreHorizontal size={16} aria-hidden />,
   onOpenChange,
 }: {
   label: string;
   items: RowMenuItem[];
   className?: string;
+  icon?: ReactNode;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -74,7 +83,10 @@ export function RowMenu({
       if (!menu.current?.contains(target) && !trigger.current?.contains(target))
         change(false);
     };
-    const dismiss = () => change(false);
+    const dismiss = (event: Event) => {
+      // A long menu scrolls itself.
+      if (!menu.current?.contains(event.target as Node)) change(false);
+    };
     document.addEventListener('pointerdown', outside);
     window.addEventListener('resize', dismiss);
     window.addEventListener('scroll', dismiss, true);
@@ -122,7 +134,7 @@ export function RowMenu({
           }
         }}
       >
-        <MoreHorizontal size={16} aria-hidden />
+        {icon}
       </button>
       {open &&
         createPortal(
@@ -140,7 +152,8 @@ export function RowMenu({
                 type="button"
                 role="menuitem"
                 tabIndex={-1}
-                className={`sb-menu-item ${item.danger ? 'danger' : ''}`}
+                className={`sb-menu-item ${item.danger ? 'danger' : ''} ${item.divider ? 'divided' : ''}`}
+                aria-current={item.current || undefined}
                 onClick={() => {
                   // Back on the trigger first, so a dialog the item opens returns focus there.
                   close(true);
@@ -148,7 +161,15 @@ export function RowMenu({
                 }}
               >
                 {item.icon}
-                {item.label}
+                <span className="sb-text">{item.label}</span>
+                {item.unread && (
+                  <span
+                    className="sb-unread"
+                    role="img"
+                    aria-label="new reply"
+                  />
+                )}
+                {item.hint && <small>{item.hint}</small>}
               </button>
             ))}
           </div>,

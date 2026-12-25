@@ -192,6 +192,11 @@ export interface Run {
   result: Result | null;
   error: string | null;
 }
+/** A run as the Flows page draws it. */
+export type RunMark = Pick<
+  Run,
+  'id' | 'taskId' | 'status' | 'startedAt' | 'finishedAt'
+>;
 export interface TaskEvent {
   id: number;
   taskId: string;
@@ -341,6 +346,8 @@ export interface ConversationSummary extends Conversation {
   handedBy?: { threadId: string; dotId: string };
   /** A turn is running in it right now. */
   running?: boolean;
+  /** What was said last, on the newest chat of each Dot. */
+  preview?: string;
 }
 export interface CallReceipt {
   anchorMessageId?: string | null;

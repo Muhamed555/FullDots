@@ -1,4 +1,13 @@
-import { parseAppHash } from './app-hash';
+import { PAGE_HASHES, parseAppHash, type NavView } from './app-hash';
+import { ChatTabs } from './chat-tabs/ChatTabs';
+import { useOpenTabs } from './chat-tabs/useOpenTabs';
+import { DotModel, type SaveDot } from './dot-panel/DotModel';
+import { DotPanel } from './dot-panel/DotPanel';
+import { useUnread } from './sidebar/useUnread';
+import { PageView, type ColumnView } from './pages/Page';
+import { FlowsPage } from './flows/FlowsPage';
+import { LibraryColumn, LibraryPage } from './library/LibraryPage';
+import { UsagePage } from './usage/UsagePage';
 import { openPageLink } from './page-navigation';
 import { fileHash } from './space-files-api';
 import type { PaneItem } from './chat-turns';
@@ -6,22 +15,22 @@ import { SpaceWorkspace } from './SpaceWorkspace';
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { CopilotKitProvider } from '@copilotkit/react-core/v2';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
-  Clock3,
   Menu,
   Monitor,
   MoreHorizontal,
+  PanelLeftOpen,
   Pause,
   Play,
   Plus,
-  Search,
   Trash2,
   X,
 } from 'lucide-react';
 import type {
   Approval,
   Conversation,
-  Detail,
   Dot,
   Handoff,
   Result,
@@ -51,29 +60,19 @@ import { exportConversation, type ExportAction } from './conversation-export';
 import { useDotLive } from './sidebar/useDotLive';
 import { readFlag, writeFlag } from './sidebar/hooks';
 import { latestChat } from './sidebar/chat-groups';
+import { ComputerPanel } from './ComputerPanel';
 import { ResultPane } from './ResultPane';
-import { TaskRow, taskWaits } from './TaskPresentation';
-import { TaskActions } from './TaskActions';
-import { ByHeartCard } from './by-heart/ByHeartCard';
-import { RunCostCard } from './costs/RunCostCard';
-import { isScheduleKind } from './schedule/kinds';
-import { ScheduleEditor } from './schedule/ScheduleEditor';
 import {
   SchedulesContext,
   type ChatSchedules,
 } from './schedule/ScheduleProposalCard';
-import { HoldOutgoing } from './signing/HoldOutgoing';
-import { WorkspaceDialog, type Dialog } from './WorkspaceDialog';
+import { WorkspaceDialog, isStore, type Dialog } from './WorkspaceDialog';
 import { TriggerDialog } from './TriggerDialog';
-import { AutomationsPanel } from './AutomationsPanel';
 import { Composer } from './composer/Composer';
 import { useLiveRefresh } from './live-refresh';
 import { forgetChat, keepFiles } from './chat-drafts';
 import { useAttachments } from './attachments/useAttachments';
 
-const COMPUTER_OPEN_KEY = 'fulldots.computer.open';
-/** Wide enough for the sidebar, the chat and the computer panel side by side. */
-const WIDE_QUERY = '(min-width: 1280px)';
 import { PaletteHost } from './palette/PaletteHost';
 import { useCommandPalette } from './palette/useCommandPalette';
 import { useTeamsHost } from './teams/TeamsHost';
@@ -86,14 +85,26 @@ function describeFailure(error: unknown, fallback: string) {
   };
 }
 
+const VIEW_TITLES: Record<Exclude<NavView, 'chat'>, string> = {
+  inbox: 'Inbox',
+  mission: 'Mission control',
+  tasks: 'Flows',
+  library: 'Library',
+  space: 'Pages',
+  usage: 'Usage',
+  memories: 'Memories',
+  store: 'Store',
+  settings: 'Settings',
+  computer: 'Computer',
+  team: 'Team',
+};
+
 export function App() {
   const [state, setState] = useState<State>();
   const [savedWorkspace, setWorkspace] = useState<WorkspaceState>();
   const [selectedDot, setSelectedDot] = useState('');
   const [selectedThread, setSelectedThread] = useState<string>();
-  const [view, rawSetView] = useState<
-    'chat' | 'tasks' | 'memories' | 'space' | 'inbox' | 'mission' | 'team'
-  >('chat');
+  const [view, rawSetView] = useState<NavView>('chat');
   const [teamId, setTeamId] = useState<string>();
   const [inboxFocus, setInboxFocus] = useState<InboxSection>();
   const dirtyPage = useRef(false);
@@ -103,20 +114,27 @@ export function App() {
   const setDirtyPage = useCallback((value: boolean) => {
     dirtyPage.current = value;
   }, []);
-  const setView = (next: typeof view) => {
+  const setView = (next: Exclude<NavView, 'space' | 'team'>) => {
     if (dirtyPage.current && !window.confirm('Leave your unsaved page draft?'))
       return;
     dirtyPage.current = false;
     setInboxFocus(undefined);
-    if (next !== 'space')
-      history.replaceState(null, '', location.pathname + location.search);
+    // Every page has a link, so Back and Forward go through them; a chat is the plain address.
+    const hash = next === 'chat' ? '' : PAGE_HASHES[next];
+    if (location.hash !== hash)
+      history.pushState(null, '', location.pathname + location.search + hash);
     rawSetView(next);
   };
+  // The page scrolls with the window on a phone: a new one starts at its top.
+  useEffect(() => {
+    // In braces: newer browsers return a promise, which React would take for the clean-up.
+    window.scrollTo?.(0, 0);
+  }, [view]);
   useEffect(() => {
     let acceptedHash = location.hash;
     const navigate = () => {
       const target = parseAppHash(location.hash);
-      if (!target) return;
+      if (!target && location.hash) return;
       if (dirtyPage.current && location.hash === acceptedHash) return;
       if (
         dirtyPage.current &&
@@ -127,7 +145,8 @@ export function App() {
       }
       acceptedHash = location.hash;
       dirtyPage.current = false;
-      if (target.view === 'space') {
+      if (!target) rawSetView('chat');
+      else if (target.view === 'space') {
         setSpaceId(target.spaceId);
         setPageId(target.pageId);
         setFileId(target.fileId);
@@ -137,19 +156,21 @@ export function App() {
         setTeamId(target.teamId);
         rawSetView('team');
       } else {
-        // Notification links: show the view, then drop the hash so a later reload does not repeat it.
+        // A chat and a section are shown once: a later reload does not repeat the link.
         if (target.view === 'thread') {
           setSelectedDot(target.dotId);
           setSelectedThread(target.threadId);
-          setPane(true);
           rawSetView('chat');
-        } else if (target.view === 'mission') rawSetView('mission');
-        else {
-          setInboxFocus(target.section);
-          rawSetView('inbox');
+        } else {
+          if (target.view === 'inbox') setInboxFocus(target.section);
+          rawSetView(target.view);
         }
-        history.replaceState(null, '', location.pathname + location.search);
-        acceptedHash = '';
+        acceptedHash = target.view === 'thread' ? '' : PAGE_HASHES[target.view];
+        history.replaceState(
+          null,
+          '',
+          location.pathname + location.search + acceptedHash,
+        );
       }
       setMobile(false);
     };
@@ -176,7 +197,28 @@ export function App() {
     );
   const [auth, setAuth] = useState('');
   const [needsAuth, setNeedsAuth] = useState(false);
-  const [dialog, setDialog] = useState<Dialog>();
+  const [dialog, showDialog] = useState<Dialog>();
+  // Settings and the Store are pages; everything that opened them as a dialog still can.
+  const [settings, setSettings] = useState<Dialog>({ type: 'settings' });
+  const [store, setStore] = useState<Dialog>({ type: 'settings', store: true });
+  const setDialog = (next?: Dialog) => {
+    if (next?.type !== 'settings') return showDialog(next);
+    showDialog(undefined);
+    const toStore = isStore(next);
+    (toStore ? setStore : setSettings)(
+      toStore ? { ...next, store: true } : next,
+    );
+    setView(toStore ? 'store' : 'settings');
+  };
+  // Where the pages draw their own navigation, in the sidebar's column.
+  const [slots, setSlots] = useState<
+    Partial<Record<ColumnView, HTMLElement | null>>
+  >({});
+  const onSlot = useCallback(
+    (id: ColumnView, element: HTMLElement | null) =>
+      setSlots((current) => ({ ...current, [id]: element })),
+    [],
+  );
   const [triggerFor, setTriggerFor] = useState<{
     threadId: string;
     dotId: string;
@@ -185,8 +227,8 @@ export function App() {
   const [automations, setAutomations] = useState(0);
   const [mobile, setMobile] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(() =>
-    // The slim rail of Dots until the owner opens the full sidebar; the choice is remembered.
-    readFlag('fulldots.sidebar.collapsed', true),
+    // The column next to the rail is open until the owner closes it; the choice is remembered.
+    readFlag('fulldots.sidebar.collapsed', false),
   );
   const toggleCollapsed = () => {
     const next = !navCollapsed;
@@ -199,18 +241,16 @@ export function App() {
     setMobile(false);
     menuButton.current?.focus();
   }, []);
-  // The computer panel on the right: closed until the owner opens it or a Dot starts using its
-  // computer, and remembered from then on. On narrower screens it would cover the chat.
-  const [pane, setPane] = useState(
-    () =>
-      readFlag(COMPUTER_OPEN_KEY, false) &&
-      typeof matchMedia === 'function' &&
-      matchMedia(WIDE_QUERY).matches,
-  );
-  const showComputer = (open: boolean) => {
-    setPane(open);
-    writeFlag(COMPUTER_OPEN_KEY, open);
-  };
+  // Beside the chat: a file or page opened from it, or everything about the Dot. The computer is a
+  // page of its own.
+  const [side, setSide] = useState<'item' | 'dot'>();
+  /** The Dot whose computer the owner just opened: it starts by itself, once. */
+  const [startComputer, setStartComputer] = useState<string>();
+  useEffect(() => {
+    if (view !== 'computer') setStartComputer(undefined);
+    // The provider and default model may be others now.
+    if (view === 'settings') return () => void refresh();
+  }, [view]);
   /** A file or page opened from the chat, shown in the side pane. */
   const [chatItem, setChatItem] = useState<PaneItem>();
   const [capture, setCapture] = useState<Result>();
@@ -239,11 +279,7 @@ export function App() {
     [savedWorkspace, pendingPrompts],
   );
   const [busy, setBusy] = useState(false);
-  const [search, setSearch] = useState('');
   const palette = useCommandPalette();
-  const [taskDetail, setTaskDetail] = useState<Detail>();
-  /** The task whose schedule is being edited. */
-  const [scheduleFor, setScheduleFor] = useState<string>();
   const [pendingApprovals, setPendingApprovals] = useState<Approval[]>([]);
   const [waitingHandoffs, setWaitingHandoffs] = useState<Handoff[]>([]);
   const refresh = useCallback(async () => {
@@ -291,6 +327,9 @@ export function App() {
   });
   useEffect(() => {
     setCapture(undefined);
+    // A file belongs to the chat it was opened from.
+    setChatItem(undefined);
+    setSide((current) => (current === 'item' ? undefined : current));
     if (!selectedThread) return;
     let active = true;
     const load = () =>
@@ -321,8 +360,6 @@ export function App() {
     try {
       await api(path, method, body);
       await refresh();
-      if (taskDetail)
-        setTaskDetail(await api<Detail>(`/tasks/${taskDetail.task.id}`));
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save.');
@@ -337,6 +374,12 @@ export function App() {
     (item) => item.id === selectedThread && item.dotId === dot?.id,
   );
   const configured = !!workspace && workspace.setup.missing.length === 0;
+  const unread = useUnread(
+    savedWorkspace?.conversations,
+    view === 'chat' ? selectedThread : undefined,
+  );
+  const [openTabs, closeTab] = useOpenTabs(thread?.id);
+  const saveDot: SaveDot = (patch) => mutate(`/dots/${dot!.id}`, 'PUT', patch);
   const chooseDot = (next: Dot) => {
     setSelectedDot(next.id);
     setSelectedThread(latestChat(workspace?.conversations ?? [], next.id)?.id);
@@ -355,6 +398,35 @@ export function App() {
     setMobile(false);
     requestAnimationFrame(() => composer.current?.focus());
   };
+  // Goes on with a chat in a new one that starts with everything said so far.
+  const copyChat = async (id: string) => {
+    setError('');
+    try {
+      const next = await api<Conversation>(
+        `/conversations/${id}/branch`,
+        'POST',
+        { whole: true },
+      );
+      await refresh();
+      setSelectedThread(next.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not copy the chat.');
+    }
+  };
+  const startShortcut = useRef<() => void>(undefined);
+  startShortcut.current = () => {
+    if (dot && !dialog) startNewChat();
+  };
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.code !== 'KeyN' || !event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      startShortcut.current?.();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, []);
   const togglePause = (target: Dot) =>
     void mutate(`/dots/${target.id}/pause`, 'POST', {
       paused: !target.paused,
@@ -367,6 +439,15 @@ export function App() {
     setSelectedThread(id);
     setView('chat');
     setMobile(false);
+  };
+  const openComputer = (dotId = dot!.id, threadId = thread?.id) => {
+    setSelectedDot(dotId);
+    setSelectedThread(threadId);
+    setStartComputer(dotId);
+    setView('computer');
+    // A teammate's chat made a moment ago is not in this render's workspace yet.
+    if (!workspace?.conversations.some((item) => item.id === threadId))
+      void refresh();
   };
   const teams = useTeamsHost({
     dots: workspace?.dots ?? [],
@@ -562,9 +643,6 @@ export function App() {
         dot={dot}
         view={view}
         selectedThread={selectedThread}
-        spaceId={spaceId}
-        pageId={pageId}
-        fileId={fileId}
         taskCount={state.tasks.length}
         memoryCount={state.memories.length}
         approvalCount={needsYou}
@@ -585,8 +663,7 @@ export function App() {
         onRenameThread={renameThread}
         onDeleteThreads={deleteThreads}
         onExportThread={exportThread}
-        onOpenPage={openPage}
-        onOpenFile={openFile}
+        onSlot={onSlot}
         onView={(next) => {
           setView(next);
           setMobile(false);
@@ -596,36 +673,87 @@ export function App() {
           setMobile(false);
         }}
         onOpenPalette={palette.show}
+        unread={unread}
+        onDotInfo={() => {
+          setSide('dot');
+          setMobile(false);
+        }}
         dotLive={dotLive}
         teams={teams.sidebar}
       />
       <div className="workspace" inert={mobile}>
         <header className="topbar">
-          <div className="breadcrumbs">
-            <span>
-              {view === 'space'
-                ? workspace.spaces.find((space) => space.id === spaceId)?.name
-                : view === 'chat'
-                  ? dot.name
-                  : 'Dots'}
-            </span>
-            <span>/</span>
-            <strong>
-              {view === 'chat'
-                ? (thread?.title ?? 'New chat')
-                : view === 'tasks'
-                  ? 'Activity'
-                  : view === 'space'
-                    ? 'Pages'
-                    : view === 'inbox'
-                      ? 'Inbox'
-                      : view === 'mission'
-                        ? 'Mission control'
-                        : view === 'team'
-                          ? 'Team'
-                          : 'Memories'}
-            </strong>
+          <div className="top-history">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Back"
+              title="Back"
+              onClick={() => history.back()}
+            >
+              <ArrowLeft size={16} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Forward"
+              title="Forward"
+              onClick={() => history.forward()}
+            >
+              <ArrowRight size={16} aria-hidden />
+            </button>
+            {navCollapsed && (
+              <button
+                type="button"
+                className="icon-button top-expand"
+                aria-label="Show the sidebar"
+                title="Show the sidebar"
+                onClick={toggleCollapsed}
+              >
+                <PanelLeftOpen size={16} aria-hidden />
+              </button>
+            )}
           </div>
+          {view === 'chat' ? (
+            <ChatTabs
+              dot={dot}
+              live={dotLive.get(dot.id)}
+              chats={workspace.conversations}
+              selectedId={thread?.id}
+              openIds={openTabs}
+              unread={unread}
+              infoOpen={side === 'dot'}
+              configured={configured}
+              onInfo={() => setSide(side === 'dot' ? undefined : 'dot')}
+              onSelect={selectThread}
+              onClose={(id, next) => {
+                closeTab(id);
+                if (id === thread?.id) setSelectedThread(next);
+              }}
+              onSources={
+                capture &&
+                (() => {
+                  setChatItem(undefined);
+                  setSide('item');
+                })
+              }
+              onNewChat={() => startNewChat()}
+              onCopy={(id) => void copyChat(id)}
+              onSearch={() => palette.show()}
+            />
+          ) : (
+            <div className="breadcrumbs">
+              <span>
+                {view === 'space'
+                  ? workspace.spaces.find((space) => space.id === spaceId)?.name
+                  : view === 'computer'
+                    ? dot.name
+                    : 'FullDots'}
+              </span>
+              <span>/</span>
+              <strong>{VIEW_TITLES[view]}</strong>
+            </div>
+          )}
           <div className="top-actions">
             <span className="mode-badge">
               {configured ? 'SELF-HOSTED' : 'SETUP REQUIRED'}
@@ -647,14 +775,29 @@ export function App() {
               {state.settings.paused ? <Play size={14} /> : <Pause size={14} />}
               <span>{state.settings.paused ? 'Resume' : 'Pause'}</span>
             </button>
+            {view === 'chat' && configured && !dot.agentEndpoint && (
+              <div className="top-model">
+                <DotModel
+                  key={dot.id}
+                  dot={dot}
+                  defaultLabel={workspace.setup.defaultModel ?? null}
+                  short
+                  onSave={saveDot}
+                />
+              </div>
+            )}
             <button
-              className={`pause-button computer-toggle ${pane ? 'on' : ''}`}
+              className={`pause-button computer-toggle ${view === 'computer' ? 'on' : ''}`}
               aria-label="Computer"
-              aria-expanded={pane}
+              aria-pressed={view === 'computer'}
               title={
-                pane ? 'Hide the computer panel' : 'Show the computer panel'
+                view === 'computer'
+                  ? 'Back to the chat'
+                  : `Open ${dot.name}’s computer`
               }
-              onClick={() => showComputer(!pane)}
+              onClick={() =>
+                view === 'computer' ? setView('chat') : openComputer()
+              }
             >
               <Monitor size={15} aria-hidden />
               <span>Computer</span>
@@ -678,116 +821,113 @@ export function App() {
             All Dots are paused. Active compute stops and scheduled tasks wait.
           </div>
         )}
-        {view === 'space' ? (
-          <SpaceWorkspace
-            key={spaceId}
-            space={
-              workspace.spaces.find((s) => s.id === spaceId) ??
-              workspace.spaces[0]
-            }
-            pageId={pageId}
-            fileId={fileId}
-            workspace={workspace}
-            paused={state.settings.paused}
-            onPage={(id) => openPage(spaceId, id)}
-            onFile={(id) => openFile(spaceId, id)}
-            onSettings={() => setDialog({ type: 'settings' })}
-            onCreateDot={() => setDialog({ type: 'dot', spaceId })}
-            onDirty={setDirtyPage}
-            onRefresh={refresh}
-            onSchedule={(threadId) => setDialog({ type: 'schedule', threadId })}
-            onThread={(id) => {
-              const target = workspace.conversations.find((t) => t.id === id);
-              if (target) {
-                setView('chat');
-                setSelectedDot(target.dotId);
-                setSelectedThread(id);
-              }
-            }}
-          />
-        ) : view === 'chat' ? (
-          <div className={`chat-workspace ${pane ? 'split' : ''}`}>
-            <div className="chat-column">
-              {thread && configured ? (
-                <SchedulesContext.Provider value={schedulesOf(thread.id)}>
-                  <Chat
-                    key={thread.id}
-                    thread={thread}
-                    dot={dot}
-                    dots={workspace.dots}
-                    initialPrompt={pendingPrompts.get(thread.id)}
-                    onConsumed={() => forgetPrompt(thread.id)}
-                    voiceReady={workspace.setup.voice}
-                    calls={workspace.calls.filter(
-                      (call) => call.threadId === thread.id,
-                    )}
-                    paused={state.settings.paused || !!dot.paused}
-                    onSaved={refresh}
-                    onComputer={() => setPane(true)}
-                    onOpenItem={(item) => {
-                      setChatItem(item);
-                      setPane(true);
-                    }}
-                    onOpenThread={(id) =>
-                      void refresh().then(() => selectThread(id))
-                    }
-                    onSchedule={() =>
-                      setDialog({ type: 'schedule', threadId: thread.id })
-                    }
-                    onTrigger={() =>
-                      setTriggerFor({
-                        threadId: thread.id,
-                        dotId: thread.dotId,
-                      })
-                    }
-                  />
-                </SchedulesContext.Provider>
-              ) : (
-                <div className="new-conversation">
-                  <ChatWelcome
-                    dotName={dot.name}
-                    configured={configured}
-                    onSettings={() =>
-                      setDialog({ type: 'settings', tab: 'models' })
-                    }
-                  />
-                  <Composer
-                    mode="new"
-                    textareaRef={composer}
-                    label="Start a conversation"
-                    placeholder={
-                      configured
-                        ? `Message ${dot.name}…`
-                        : 'Your first conversation starts after setup.'
-                    }
-                    value={prompt}
-                    onChange={setPrompt}
-                    onSubmit={(text) => void newConversation(text)}
-                    attachments={newChatFiles}
-                    canSubmit={configured && !busy}
-                    disabled={!configured}
-                    submitLabel="Start conversation"
-                    note="Text and calls, one continuing conversation"
-                  />
-                </div>
-              )}
-            </div>
-            {pane && (
-              <ResultPane
-                key={dot.id}
-                dots={workspace.dots}
-                defaultDotId={dot.id}
-                threadId={thread?.id}
-                item={chatItem}
-                latest={capture}
-                dotState="idle"
-                onClose={() => showComputer(false)}
-              />
+        {/* A chat stays connected behind the other pages: its reply goes on being written. */}
+        <div
+          className={`chat-workspace ${side ? 'split' : ''}`}
+          hidden={view !== 'chat'}
+        >
+          <div className="chat-column">
+            {thread && configured ? (
+              <SchedulesContext.Provider value={schedulesOf(thread.id)}>
+                <Chat
+                  key={thread.id}
+                  thread={thread}
+                  dot={dot}
+                  dots={workspace.dots}
+                  initialPrompt={pendingPrompts.get(thread.id)}
+                  onConsumed={() => forgetPrompt(thread.id)}
+                  voiceReady={workspace.setup.voice}
+                  calls={workspace.calls.filter(
+                    (call) => call.threadId === thread.id,
+                  )}
+                  paused={state.settings.paused || !!dot.paused}
+                  onSaved={refresh}
+                  onComputer={openComputer}
+                  onOpenItem={(item) => {
+                    setChatItem(item);
+                    setSide('item');
+                  }}
+                  onOpenThread={(id) =>
+                    void refresh().then(() => selectThread(id))
+                  }
+                  onSchedule={() =>
+                    setDialog({ type: 'schedule', threadId: thread.id })
+                  }
+                  onTrigger={() =>
+                    setTriggerFor({
+                      threadId: thread.id,
+                      dotId: thread.dotId,
+                    })
+                  }
+                />
+              </SchedulesContext.Provider>
+            ) : (
+              <div className="new-conversation">
+                <ChatWelcome
+                  dotName={dot.name}
+                  configured={configured}
+                  onSettings={() =>
+                    setDialog({ type: 'settings', tab: 'models' })
+                  }
+                />
+                <Composer
+                  mode="new"
+                  textareaRef={composer}
+                  label="Start a conversation"
+                  placeholder={
+                    configured
+                      ? `Message ${dot.name}…`
+                      : 'Your first conversation starts after setup.'
+                  }
+                  value={prompt}
+                  onChange={setPrompt}
+                  onSubmit={(text) => void newConversation(text)}
+                  attachments={newChatFiles}
+                  canSubmit={configured && !busy}
+                  disabled={!configured}
+                  submitLabel="Start conversation"
+                  note="Text and calls, one continuing conversation"
+                />
+              </div>
             )}
           </div>
-        ) : view === 'team' ? (
-          teams.page
-        ) : view === 'inbox' ? (
+          {side === 'item' && view === 'chat' && (
+            <ResultPane
+              item={chatItem}
+              latest={capture}
+              onClose={() => setSide(undefined)}
+            />
+          )}
+          {side === 'dot' && view === 'chat' && (
+            <DotPanel
+              key={dot.id}
+              dot={dot}
+              live={dotLive.get(dot.id)}
+              tasks={state.tasks.filter((task) =>
+                workspace.conversations.some(
+                  (chat) => chat.id === task.threadId && chat.dotId === dot.id,
+                ),
+              )}
+              defaultModel={workspace.setup.defaultModel ?? null}
+              onSave={saveDot}
+              onClose={() => setSide(undefined)}
+              onNewChat={() => startNewChat()}
+              onTogglePause={() => togglePause(dot)}
+              onComputer={() => openComputer()}
+              onEdit={(section) =>
+                setDialog({
+                  type: 'dot',
+                  dot,
+                  spaceId: dot.spaceId,
+                  ...(section ? { section } : {}),
+                })
+              }
+              onFlows={() => setView('tasks')}
+              onUsage={() => setView('usage')}
+            />
+          )}
+        </div>
+        <PageView shown={view === 'inbox'}>
           <InboxPage
             inbox={inbox}
             focus={inboxFocus}
@@ -797,13 +937,12 @@ export function App() {
             onDecide={decideApproval}
             onOpenThread={selectThread}
             onOpenComputer={(handoff) => {
-              selectThread(handoff.threadId);
-              setSelectedDot(handoff.dotId);
-              setPane(true);
+              openComputer(handoff.dotId, handoff.threadId);
             }}
             onDismissHandoff={dismissHandoff}
           />
-        ) : view === 'mission' ? (
+        </PageView>
+        <PageView shown={view === 'mission'}>
           <MissionPage
             onOpenThread={selectThread}
             onNewChat={(id) => {
@@ -812,230 +951,165 @@ export function App() {
             }}
             onOpenInbox={() => setView('inbox')}
           />
-        ) : (
+        </PageView>
+        <PageView shown={view === 'tasks'} slot={slots.tasks}>
+          <FlowsPage
+            state={state}
+            workspace={workspace}
+            approvals={pendingApprovals}
+            handoffs={waitingHandoffs}
+            version={automations}
+            mutate={mutate}
+            onRefresh={refresh}
+            onOpenThread={selectThread}
+            onOpenInbox={() => setView('inbox')}
+            onSchedule={(threadId) => setDialog({ type: 'schedule', threadId })}
+            onTrigger={(threadId, dotId) => setTriggerFor({ threadId, dotId })}
+          />
+        </PageView>
+        {slots.library && (view === 'library' || view === 'space') && (
+          <PageView shown slot={slots.library}>
+            <LibraryColumn
+              workspace={workspace}
+              {...(view === 'space' ? { spaceId, pageId, fileId } : {})}
+              onAll={() => setView('library')}
+              onOpenPage={openPage}
+              onOpenFile={openFile}
+              onNewSpace={() => setDialog({ type: 'space' })}
+            />
+          </PageView>
+        )}
+        <PageView shown={view === 'library'}>
+          <LibraryPage
+            workspace={workspace}
+            onOpenPage={openPage}
+            onOpenFile={openFile}
+            onNewSpace={() => setDialog({ type: 'space' })}
+          />
+        </PageView>
+        {view === 'space' && (
+          <PageView shown>
+            <SpaceWorkspace
+              key={spaceId}
+              space={
+                workspace.spaces.find((s) => s.id === spaceId) ??
+                workspace.spaces[0]
+              }
+              pageId={pageId}
+              fileId={fileId}
+              workspace={workspace}
+              paused={state.settings.paused}
+              onPage={(id) => openPage(spaceId, id)}
+              onFile={(id) => openFile(spaceId, id)}
+              onSettings={() => setDialog({ type: 'settings' })}
+              onCreateDot={() => setDialog({ type: 'dot', spaceId })}
+              onDirty={setDirtyPage}
+              onRefresh={refresh}
+              onSchedule={(threadId) =>
+                setDialog({ type: 'schedule', threadId })
+              }
+              onThread={(id) => {
+                const target = workspace.conversations.find((t) => t.id === id);
+                if (target) {
+                  setView('chat');
+                  setSelectedDot(target.dotId);
+                  setSelectedThread(id);
+                }
+              }}
+            />
+          </PageView>
+        )}
+        <PageView shown={view === 'usage'} slot={slots.usage}>
+          <UsagePage dots={workspace.dots} />
+        </PageView>
+        {(['store', 'settings'] as const).map((id) => (
+          <PageView key={id} shown={view === id} slot={slots[id]}>
+            <WorkspaceDialog
+              dialog={id === 'store' ? store : settings}
+              onDialog={setDialog}
+              state={state}
+              workspace={workspace}
+              onClose={() => setView('chat')}
+              mutate={mutate}
+              teams={teams.teams}
+              onTeam={(team) => void refresh().then(() => teams.open(team.id))}
+            />
+          </PageView>
+        ))}
+        {view === 'team' && <PageView shown>{teams.page}</PageView>}
+        <PageView shown={view === 'memories'}>
           <main className="main-content">
-            <div className="page-heading">
+            <header className="page-top">
               <div>
-                <span className="eyebrow">YOUR WORKSPACE</span>
-                <h1>
-                  {view === 'memories'
-                    ? 'Memories'
-                    : 'A little follow-through.'}
-                </h1>
+                <h1>Memories</h1>
+                <p>Preferences you choose to share with your Dots.</p>
+              </div>
+              <button
+                className="primary"
+                onClick={() => setDialog({ type: 'memory' })}
+              >
+                <Plus size={15} />
+                Add memory
+              </button>
+            </header>
+            <div className="memory-grid">
+              {state.memories.map((memory) => (
+                <article className="memory-card" key={memory.id}>
+                  <BookOpen size={18} />
+                  <p>{memory.text}</p>
+                  <div>
+                    <small>
+                      {state.settings.memoryAllowed
+                        ? 'Available to permitted Dots'
+                        : 'Memory use disabled'}
+                    </small>
+                    <button
+                      className="icon-button"
+                      aria-label="Edit memory"
+                      onClick={() => setDialog({ type: 'memory', memory })}
+                    >
+                      <MoreHorizontal size={17} />
+                    </button>
+                    <button
+                      className="icon-button"
+                      aria-label="Delete memory"
+                      onClick={() =>
+                        void mutate(`/memories/${memory.id}`, 'DELETE', {})
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {!state.memories.length && (
+              <div className="large-empty">
+                <Mascot hero />
+                <h2>A little context goes a long way.</h2>
                 <p>
-                  {view === 'memories'
-                    ? 'Preferences you choose to share with your Dots.'
-                    : 'Scheduled turns run on the server in their original conversation.'}
+                  Add a preference like “Keep my research briefs short.” You can
+                  change or remove it anytime.
                 </p>
               </div>
-              {view === 'memories' && (
-                <button
-                  className="primary"
-                  onClick={() => setDialog({ type: 'memory' })}
-                >
-                  <Plus size={15} />
-                  Add memory
-                </button>
-              )}
-            </div>
-            {view === 'memories' ? (
-              <>
-                <div className="memory-grid">
-                  {state.memories.map((memory) => (
-                    <article className="memory-card" key={memory.id}>
-                      <BookOpen size={18} />
-                      <p>{memory.text}</p>
-                      <div>
-                        <small>
-                          {state.settings.memoryAllowed
-                            ? 'Available to permitted Dots'
-                            : 'Memory use disabled'}
-                        </small>
-                        <button
-                          className="icon-button"
-                          aria-label="Edit memory"
-                          onClick={() => setDialog({ type: 'memory', memory })}
-                        >
-                          <MoreHorizontal size={17} />
-                        </button>
-                        <button
-                          className="icon-button"
-                          aria-label="Delete memory"
-                          onClick={() =>
-                            void mutate(`/memories/${memory.id}`, 'DELETE', {})
-                          }
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                {!state.memories.length && (
-                  <div className="large-empty">
-                    <Mascot hero />
-                    <h2>A little context goes a long way.</h2>
-                    <p>
-                      Add a preference like “Keep my research briefs short.” You
-                      can change or remove it anytime.
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <AutomationsPanel
-                  dots={workspace.dots}
-                  conversations={workspace.conversations}
-                  version={automations}
-                  onOpenThread={(id) => {
-                    const target = workspace.conversations.find(
-                      (t) => t.id === id,
-                    );
-                    if (target) {
-                      setView('chat');
-                      setSelectedDot(target.dotId);
-                      setSelectedThread(id);
-                    }
-                  }}
-                />
-                <label className="search-box">
-                  <Search size={16} />
-                  <input
-                    aria-label="Search tasks"
-                    placeholder="Find a task…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </label>
-                <div className="task-list">
-                  {state.tasks
-                    .filter((task) =>
-                      task.prompt.toLowerCase().includes(search.toLowerCase()),
-                    )
-                    .map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        waits={taskWaits(
-                          task,
-                          pendingApprovals,
-                          waitingHandoffs,
-                        )}
-                        onWaitingClick={() => setView('inbox')}
-                        onClick={() =>
-                          void api<Detail>(`/tasks/${task.id}`)
-                            .then(setTaskDetail)
-                            .catch((e) => setError(e.message))
-                        }
-                      />
-                    ))}
-                </div>
-                {!state.tasks.length && (
-                  <div className="large-empty">
-                    <Clock3 size={32} />
-                    <h2>Let a thought come back around.</h2>
-                    <p>
-                      Open a conversation and use the clock button to schedule a
-                      server-side task.
-                    </p>
-                  </div>
-                )}
-                {taskDetail && (
-                  <section className="task-detail-card">
-                    <h2>{taskDetail.task.prompt}</h2>
-                    <TaskActions
-                      task={taskDetail.task}
-                      busy={busy}
-                      settings={state.settings}
-                      onAction={(action) =>
-                        void mutate(
-                          `/tasks/${taskDetail.task.id}/actions`,
-                          'POST',
-                          { action },
-                        )
-                      }
-                      onSchedule={() =>
-                        setScheduleFor((current) =>
-                          current === taskDetail.task.id
-                            ? undefined
-                            : taskDetail.task.id,
-                        )
-                      }
-                    />
-                    {scheduleFor === taskDetail.task.id && (
-                      <ScheduleEditor
-                        key={taskDetail.task.id}
-                        task={taskDetail.task}
-                        onSave={(schedule) =>
-                          mutate(
-                            `/tasks/${taskDetail.task.id}/schedule`,
-                            'PUT',
-                            schedule,
-                          )
-                        }
-                        onClose={() => setScheduleFor(undefined)}
-                      />
-                    )}
-                    {isScheduleKind(taskDetail.task.kind) &&
-                      taskDetail.task.kind !== 'check' && (
-                        <HoldOutgoing
-                          checked={taskDetail.task.holdOutgoing}
-                          disabled={busy}
-                          onChange={(hold) =>
-                            void mutate(
-                              `/tasks/${taskDetail.task.id}/hold-outgoing`,
-                              'PUT',
-                              { hold },
-                            )
-                          }
-                        />
-                      )}
-                    {taskDetail.task.error && (
-                      <p className="chat-error">{taskDetail.task.error}</p>
-                    )}
-                    {isScheduleKind(taskDetail.task.kind) && (
-                      <RunCostCard
-                        key={`cost-${taskDetail.task.id}`}
-                        taskId={taskDetail.task.id}
-                        runCount={taskDetail.task.runCount}
-                      />
-                    )}
-                    {['repeat', 'check'].includes(taskDetail.task.kind) && (
-                      <ByHeartCard
-                        key={taskDetail.task.id}
-                        taskId={taskDetail.task.id}
-                        runCount={taskDetail.task.runCount}
-                      />
-                    )}
-                    {taskDetail.events.slice(-6).map((event) => (
-                      <p className="muted" key={event.id}>
-                        {event.text}
-                      </p>
-                    ))}
-                    <small>{taskDetail.runs.length} saved runs</small>
-                  </section>
-                )}
-              </>
             )}
           </main>
-        )}
-        {pane && view !== 'chat' && (
-          <div className="computer-overlay">
-            <ResultPane
-              key={view === 'space' ? spaceId : dot.id}
+        </PageView>
+        {/* Not a PageView: the live screen stops as soon as the page is left. */}
+        {view === 'computer' && (
+          <main className="page-view computer-page">
+            <ComputerPanel
+              key={dot.id}
+              dot={dot}
               dots={workspace.dots}
-              defaultDotId={
-                view === 'space'
-                  ? (workspace.dots.find((candidate) =>
-                      candidate.spaceIds.includes(spaceId),
-                    )?.id ?? dot.id)
-                  : dot.id
-              }
-              dotState="idle"
-              onClose={() => showComputer(false)}
+              onSelectDot={(id) => {
+                setSelectedDot(id);
+                setSelectedThread(latestChat(workspace.conversations, id)?.id);
+              }}
+              threadId={thread?.id}
+              autoStart={startComputer === dot.id}
             />
-          </div>
+          </main>
         )}
       </div>
       {dialog && (

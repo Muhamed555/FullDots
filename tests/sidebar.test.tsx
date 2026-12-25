@@ -297,7 +297,6 @@ const sidebar = (
       workspace={workspace(dots, [chat('1', 'Hello there', Date.now())])}
       dot={dots[0]!}
       view="chat"
-      spaceId=""
       taskCount={options.tasks ?? 0}
       memoryCount={2}
       configured={options.configured ?? true}
@@ -312,8 +311,6 @@ const sidebar = (
       onRenameThread={noop}
       onDeleteThreads={noop}
       onExportThread={async () => true}
-      onOpenPage={() => {}}
-      onOpenFile={() => {}}
       onView={() => {}}
       onDialog={() => {}}
       {...(options.dotLive ? { dotLive: options.dotLive } : {})}
@@ -321,38 +318,30 @@ const sidebar = (
   );
 };
 
-it('lists only the Dots, each with its chats closed, and a footer with places, Settings and Apps', () => {
+it('has every place on the rail and the Dots, their chats closed, next to it', () => {
   const html = sidebar();
   expect(html.match(/<aside/g)).toHaveLength(1);
-  for (const text of ['New chat', '>Dots<', '>Settings<', '>Apps<'])
+  for (const text of ['New chat', '>Dots<', 'title="New chat with Dot"'])
     expect(html).toContain(text);
   expect(html).toContain('aria-label="Show Dot’s chats"');
   expect(html).toContain('aria-expanded="false"');
   expect(html).not.toContain('Hello there');
-  expect(html).not.toContain('Search chats');
   for (const label of [
-    'aria-label="Collapse sidebar"',
-    'aria-label="Create Dot"',
-    'aria-label="Inbox"',
-    'aria-label="Mission control"',
-    'aria-label="Spaces"',
-    'aria-label="Scheduled and activity"',
-    'aria-label="Memories (2)"',
+    'Chats',
+    'Inbox',
+    'Mission control',
+    'Flows',
+    'Library',
+    'Usage',
+    'Memories (2)',
+    'Store',
+    'Settings and setup',
+    'Collapse sidebar',
+    'Create Dot',
   ])
-    expect(html).toContain(label);
-  // Spaces opens a panel above the footer; it is not rendered until then, and nothing points
-  // at it (or at a closed Dot's chats) with aria-controls meanwhile.
-  expect(html).toContain('data-flyout="spaces"');
-  expect(html).toContain('aria-haspopup="dialog"');
-  expect(html).not.toContain('id="sb-flyout-spaces"');
-  expect(html).not.toContain('aria-controls="sb-');
+    expect(html).toContain(`aria-label="${label}"`);
+  expect(html).toMatch(/aria-label="Chats"[^>]*aria-current="page"/);
   expect(html).not.toContain('sb-badge');
-  // Apps shows a few app logos and says what it is for.
-  expect(html.match(/class="sb-app-logo"/g)).toHaveLength(4);
-  expect(html).toContain(
-    'title="Connect apps: Gmail, Google Calendar, GitHub, Notion and more"',
-  );
-  expect(html).toContain('title="New chat with Dot"');
 });
 
 it('shows a Dot’s chats once its arrow was used, with New chat first', () => {
@@ -394,14 +383,13 @@ it('badges the activity button only when there are tasks', () => {
   expect(sidebar({ tasks: 3 })).toMatch(/class="sb-badge"[^>]*>3</);
 });
 
-it('names every icon in the slim sidebar', () => {
+it('keeps only the rail of places when it is closed', () => {
   const html = sidebar({ collapsed: true });
   expect(html).toContain('class="sb collapsed ');
   expect(html).toContain('aria-label="Expand sidebar"');
-  expect(html).toContain('aria-label="New chat with Dot"');
-  expect(html).toContain('aria-label="Dot, Help" title="Dot, Help"');
+  expect(html).not.toContain('sb-dot');
+  expect(html).not.toContain('New chat');
   expect(html).toContain('aria-label="Settings and setup"');
-  expect(html).toContain('aria-label="Connected apps"');
 });
 
 it('asks for setup instead of listing chats before the service is configured', () => {

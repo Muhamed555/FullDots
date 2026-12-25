@@ -22,6 +22,7 @@ export const COMPUTER_STEP_LABELS: Record<string, string> = {
 /** Steps of the Dot's own tools that are not computer or connector calls. */
 const OTHER_STEP_LABELS: Record<string, string> = {
   search_web: 'Searching the web',
+  search_images: 'Finding pictures',
   read_public_page: 'Reading a web page',
   delegate_to_dot: 'Handing work on',
   check_delegation: 'Checking on a teammate',

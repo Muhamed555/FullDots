@@ -125,11 +125,17 @@ Back up the SQLite database: it contains page content, thread bindings, and conv
 
 ## Web search and page reader
 
-When a Dot has a running computer with Browser access on, `search_web` (and `computer_search`) searches inside that Dot's own Chromium browser, visible in the live view and Replay tab, and returns a short list of `{title, url, snippet, ref}` results instead of a page dump. Cookie banners on the search engine's host are dismissed automatically (preferring "Reject all" / "Only necessary"), and if an engine shows a soft bot check the Dot rotates to the next configured search engine (`WEB_SEARCH_ENGINE`, defaulting to `duckduckgo,brave,bing,startpage,google`). If the browser encounters a widget captcha or every engine asks for verification, it pauses once for you to take over in the live view; your solved cookies stay in the Dot's persistent browser profile.
+By default `search_web` asks DuckDuckGo directly (`WEB_SEARCH_PROVIDER=duckduckgo`) and leaves the Dot's computer alone. If DuckDuckGo refuses to answer and the Dot has a running computer with Browser access, it searches there instead. With `WEB_SEARCH_PROVIDER=browser` it always tries the computer first.
+
+A search in the computer (also `computer_search`) runs inside that Dot's own Chromium browser, visible in the live view and Replay tab, and returns a short list of `{title, url, snippet, ref}` results instead of a page dump. Cookie banners on the search engine's host are dismissed automatically (preferring "Reject all" / "Only necessary"), and if an engine shows a soft bot check the Dot rotates to the next configured search engine (`WEB_SEARCH_ENGINE`, defaulting to `duckduckgo,brave,bing,startpage,google`). If the browser encounters a widget captcha or every engine asks for verification, it pauses once for you to take over in the live view; your solved cookies stay in the Dot's persistent browser profile.
 
 If searches keep hitting captchas: keep the computer's browser headed (`COMPUTER_BROWSER_MODE=headed`, the default; see [Dot computers](COMPUTERS.md)), leave Google out of the engines (for example `WEB_SEARCH_ENGINE=brave,startpage,bing,duckduckgo`), and start [SearXNG](#private-search-with-searxng) with `WEB_SEARCH_PROVIDER=browser`. The browser is still tried first, and SearXNG answers when the browser cannot.
 
-Without a running computer or Browser access, Dots search with DuckDuckGo (`WEB_SEARCH_PROVIDER=duckduckgo`, the default) and report why the browser was not used when a computer is configured or `WEB_SEARCH_PROVIDER=browser` is set. Set `WEB_SEARCH_PROVIDER=disabled` to turn off search and research tools. Workspace and Dot research permissions, pause, and cancellation still apply.
+With `WEB_SEARCH_PROVIDER=browser` and no running computer or Browser access, Dots search with DuckDuckGo and report why the browser was not used. Set `WEB_SEARCH_PROVIDER=disabled` to turn off search and research tools. Workspace and Dot research permissions, pause, and cancellation still apply.
+
+### Picture search
+
+When you ask to see pictures, `search_images` searches DuckDuckGo with safe search on. Your browser never contacts the sites the pictures are on: FullDots fetches the small versions from Bing's picture host (`tse1.mm.bing.net`) and passes them on. They need the same research permissions as a web search. The tool is not offered with `WEB_SEARCH_PROVIDER=searxng` or `disabled`, so searches you keep private stay private. The pictures belong to their owners: check the page before you use one.
 
 ### Private search with SearXNG
 
@@ -225,14 +231,14 @@ Each release publishes the app and the page reader to GitHub Container Registry,
 
 | Image                                  | Tags                                                                                       |
 | -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `ghcr.io/asasemahmed/fulldots`         | the version (for example `2.5.0`), the minor line (`2.5`) and `latest` for stable releases |
+| `ghcr.io/asasemahmed/fulldots`         | the version (for example `2.6.0`), the minor line (`2.6`) and `latest` for stable releases |
 | `ghcr.io/asasemahmed/fulldots-browser` | the same tags                                                                              |
 
-A pre-release gets only its exact version tag. Each image carries a signed build provenance attestation; `gh attestation verify oci://ghcr.io/asasemahmed/fulldots:2.5.0 --owner asasemahmed` checks it. To run them instead of building, check out the same release tag (the compose files come from it), then set both images in `.env` with the same tag:
+A pre-release gets only its exact version tag. Each image carries a signed build provenance attestation; `gh attestation verify oci://ghcr.io/asasemahmed/fulldots:2.6.0 --owner asasemahmed` checks it. To run them instead of building, check out the same release tag (the compose files come from it), then set both images in `.env` with the same tag:
 
 ```env
-FULLDOTS_IMAGE=ghcr.io/asasemahmed/fulldots:2.5.0
-FULLDOTS_BROWSER_IMAGE=ghcr.io/asasemahmed/fulldots-browser:2.5.0
+FULLDOTS_IMAGE=ghcr.io/asasemahmed/fulldots:2.6.0
+FULLDOTS_BROWSER_IMAGE=ghcr.io/asasemahmed/fulldots-browser:2.6.0
 ```
 
 ```sh

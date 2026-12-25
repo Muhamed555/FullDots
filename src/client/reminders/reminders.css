@@ -55,6 +55,13 @@
   padding: 4px 0;
   font-size: var(--text-md);
 }
+/* The icon stays beside its sentence. */
+.reminders-none {
+  flex-wrap: nowrap;
+}
+.reminders-none svg {
+  flex-shrink: 0;
+}
 .reminders-toggle {
   border: 0;
   background: none;

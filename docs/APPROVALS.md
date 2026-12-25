@@ -211,7 +211,7 @@ Scheduled tasks wait. A scheduled task in a conversation with a pending approval
 
 An approval stops a run at its first risky step. For work that runs while you are away, you can choose the other order: the Dot works to the end, and what it wants to send waits for you in one place.
 
-Turn on **Hold what goes out** for a task, when you schedule it or later in the task under **Scheduled and activity**. From then on its runs keep every connector or connected-app call that may change something outside FullDots. The Dot is told that the call was not done, goes on with the rest, and finishes with a summary. The Inbox shows one folder per run under **To sign**.
+Turn on **Hold what goes out** for a task, when you schedule it or later in the task under **Flows**. From then on its runs keep every connector or connected-app call that may change something outside FullDots. The Dot is told that the call was not done, goes on with the rest, and finishes with a summary. The Inbox shows one folder per run under **To sign**.
 
 - **Read.** Each action is one line, those that are hard to undo first. Open it to see every value that would be sent. Values with a secret-looking name are not shown, but the line says that they are there. The marks **New compared with what you approved before** and **Not in anything your Dot read** work as on an approval card, and the closed line says what kind of thing is new, such as "New recipient".
 - **Change.** Correct a text or a number before it goes out. Other values, such as a yes or no, can only be thrown away with the action.

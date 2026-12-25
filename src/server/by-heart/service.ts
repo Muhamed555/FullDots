@@ -3,6 +3,7 @@
 //
 // Only calls that read are ever learned. Everything that changes something is decided by the model in
 // every run, with fresh results in front of it.
+import { SEARCH_IMAGES } from '../../shared/pictures.js';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ByHeartStatus } from '../../shared/types.js';
 import type { McpToolMeta } from '../approvals.js';
@@ -27,6 +28,7 @@ const RUNS_KEPT = 12;
 
 const READING_TOOLS = new Set([
   'search_web',
+  SEARCH_IMAGES,
   'read_public_page',
   'list_authorized_spaces',
   'list_space_pages',

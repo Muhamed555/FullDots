@@ -52,6 +52,7 @@ function ChatRow({
   onDeleted,
   nest,
   pulse = false,
+  unread = false,
 }: {
   chat: ConversationSummary;
   /** Set only for a teammate's chat nested here, so the row can say whose it is. */
@@ -72,6 +73,8 @@ function ChatRow({
   nest?: { depth: number; count: number; open: boolean; onToggle: () => void };
   /** Work is running in it, or in a chat nested under it. */
   pulse?: boolean;
+  /** It has a reply the owner has not seen. */
+  unread?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>('idle');
   const [draft, setDraft] = useState(chat.title);
@@ -226,13 +229,14 @@ function ChatRow({
         className="sb-chat-main"
         title={chat.title}
         aria-label={
-          dot || chat.branchedFrom || pulse
+          dot || chat.branchedFrom || pulse || unread
             ? [
                 chat.title,
                 dot?.name,
                 chat.branchedFrom &&
                   (branchOf ? `branch of ${branchOf}` : 'branch'),
                 pulse && 'work running',
+                unread && 'new reply',
               ]
                 .filter(Boolean)
                 .join(', ')
@@ -263,6 +267,7 @@ function ChatRow({
           </span>
         )}
         {pulse && <span className="sb-chat-pulse" aria-hidden="true" />}
+        {unread && !pulse && <span className="sb-unread" aria-hidden="true" />}
       </button>
       {!copied && <span className="sb-chat-when">{when}</span>}
       <span className="sb-chat-copied" role="status">
@@ -317,6 +322,7 @@ export function ThreadList({
   chats,
   dots,
   selectedId,
+  unread,
   newChatLabel = 'New chat',
   onNewChat,
   onSelect,
@@ -332,6 +338,7 @@ export function ThreadList({
   chats: ConversationSummary[];
   dots: Dot[];
   selectedId?: string;
+  unread?: ReadonlySet<string>;
   newChatLabel?: string;
   /** The first row starts a new chat; left out when there is none. */
   onNewChat?: () => void;
@@ -420,6 +427,7 @@ export function ThreadList({
             onToggle: () => fold(chat.id),
           }}
           pulse={workRunning(chat, tree)}
+          unread={unread?.has(chat.id)}
         />
         {open &&
           children.map((child) => row(child, Math.min(depth + 1, 3), next))}

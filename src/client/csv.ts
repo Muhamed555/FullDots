@@ -7,13 +7,34 @@ export interface ParsedCsv {
   omitted: number;
 }
 
+/** Pads rows to the widest one, so a table lines up. */
+export function padRows(rows: string[][]): string[][] {
+  const width = rows.reduce((most, line) => Math.max(most, line.length), 0);
+  return rows.map((line) =>
+    line.length < width
+      ? [...line, ...Array<string>(width - line.length).fill('')]
+      : line,
+  );
+}
+
+/** Many European programs separate columns with a semicolon; the first line tells. */
+export function delimiterOf(text: string): ',' | ';' {
+  const [line = ''] = text.split('\n', 1);
+  return line.split(';').length > line.split(',').length ? ';' : ',';
+}
+
+/** Whether a column holds numbers, so it can line up on the right. */
+export const isNumber = (value: string) =>
+  value.trim() !== '' &&
+  Number.isFinite(Number(value.replace(/[,%$€£\s]/g, '')));
+
 /**
  * Reads comma- or tab-separated text (RFC 4180): quoted fields may hold the delimiter, line breaks
  * and doubled quotes. Rows are padded to the widest row so a table lines up.
  */
 export function parseCsv(
   text: string,
-  delimiter: ',' | '\t' = ',',
+  delimiter: ',' | ';' | '\t' = ',',
   limit = CSV_ROW_LIMIT,
 ): ParsedCsv {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
@@ -51,15 +72,7 @@ export function parseCsv(
     } else field += char;
   }
   if (field !== '' || row.length) endRow();
-  const width = rows.reduce((most, line) => Math.max(most, line.length), 0);
-  return {
-    rows: rows.map((line) =>
-      line.length < width
-        ? [...line, ...Array(width - line.length).fill('')]
-        : line,
-    ),
-    omitted: counted - rows.length,
-  };
+  return { rows: padRows(rows), omitted: counted - rows.length };
 }
 
 /** Sorts body rows by one column: numbers as numbers when every value is one, otherwise as text. */

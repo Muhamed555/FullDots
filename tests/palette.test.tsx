@@ -274,7 +274,10 @@ describe('palette model', () => {
         'Open Settings',
         'Open Inbox',
         'Open Mission control',
-        'Scheduled and activity',
+        'Open Flows: schedules and triggers',
+        'Open Library',
+        'Open Usage',
+        'Open Store',
         'New chat with Scout',
         'Resume Writer',
         'Pause Scout',
@@ -630,7 +633,6 @@ describe('sidebar entry point', () => {
         }
         dot={workspace.dots[0]!}
         view="chat"
-        spaceId=""
         taskCount={0}
         memoryCount={0}
         configured
@@ -645,19 +647,17 @@ describe('sidebar entry point', () => {
         onRenameThread={async () => true}
         onDeleteThreads={async () => true}
         onExportThread={async () => true}
-        onOpenPage={() => {}}
-        onOpenFile={() => {}}
         onView={() => {}}
         onDialog={() => {}}
         onOpenPalette={onOpenPalette}
       />,
     );
 
-  it('opens from a Search everywhere button in the footer, with the shortcut', () => {
+  it('opens from a Search everywhere button on the rail, with the shortcut', () => {
     const html = state(() => {});
     expect(html).toContain('aria-label="Search everywhere"');
     expect(html).toContain('aria-keyshortcuts="Control+K Meta+K"');
-    expect(html).toMatch(/title="Search everywhere \((Ctrl K|⌘K)\)"/);
+    expect(html).toMatch(/Search <kbd>(Ctrl K|⌘K)<\/kbd>/);
   });
 
   it('has no search button when no palette is wired in', () => {

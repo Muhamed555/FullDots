@@ -22,7 +22,7 @@ interface Draft {
 }
 const blank: Draft = { title: '', body: '', dotId: '' };
 
-/** Settings > Prompts: write, edit and archive the prompts offered across the app. */
+/** Store > Prompts: write, edit and archive the prompts offered across the app. */
 export function PromptsSettings({
   dots,
   initial,

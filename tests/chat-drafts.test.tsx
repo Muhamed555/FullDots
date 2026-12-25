@@ -43,6 +43,7 @@ vi.mock('../src/client/api', () => ({
     if (path.endsWith('/participants')) return { participants: [] };
     if (path.endsWith('/authors')) return { authors: {} };
     if (path.endsWith('/pins')) return { pins: [] };
+    if (path.endsWith('/times')) return { times: {} };
     if (path === '/teams') return { teams: [], workingDotIds: [] };
     if (path.startsWith('/approvals')) return { approvals: server.approvals };
     return { lanes: [], team: null };

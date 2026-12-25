@@ -14,7 +14,7 @@ export interface MessageActionsProps {
   /** `user` is the owner's message; anything else is a Dot's reply. */
   role: string;
   pinned: boolean;
-  /** Offers Retry: only on the owner's last message. */
+  /** Offers Retry: only on the owner's last message and the reply to it. */
   canRetry?: boolean;
   /** Why Retry cannot run right now (a reply is streaming, the Dot is paused, ...). */
   retryBlocked?: string;
@@ -68,12 +68,15 @@ export function MessageActions({
       icon: Pencil,
       run: onEdit,
     });
-  if (owner && canRetry && onRetry)
+  if (canRetry && onRetry)
     actions.push({
       id: 'retry',
       label: 'Retry',
       hint:
-        retryBlocked ?? 'Send this message again; the answer so far is kept',
+        retryBlocked ??
+        (owner
+          ? 'Send this message again; the answer so far is kept'
+          : 'Ask for another answer; this one is kept'),
       icon: RotateCcw,
       blocked: retryBlocked,
       run: onRetry,

@@ -285,9 +285,13 @@
 }
 .pr-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+.pr-head > div {
+  flex: 1 1 260px;
 }
 .pr-head h3 {
   margin: 0 0 2px;

@@ -6,6 +6,7 @@ import type { Message } from '@ag-ui/core';
 import type { Conversation } from '../../shared/types';
 import type { PinnedMessage } from '../../shared/message-actions';
 import { api } from '../api';
+import { turnSource } from '../chat-turns';
 import { MessageActions } from './MessageActions';
 import { PinnedBar, type PinnedItem } from './PinnedBar';
 import { branchPointBefore, lastOwnerMessageId, ownerText } from './retries';
@@ -118,13 +119,26 @@ export function useMessageActions({
   };
   const byId = new Map(messages.map((message) => [message.id, message]));
   const lastOwner = lastOwnerMessageId(visible);
+  // Only a reply to the owner's own message can be asked for again from the reply.
+  const asked = visible.findLast((message) => message.role === 'user');
+  const lastReply =
+    asked && !turnSource(asked)
+      ? visible
+          .slice(visible.indexOf(asked))
+          .findLast(
+            (message) =>
+              message.role === 'assistant' &&
+              typeof message.content === 'string' &&
+              message.content.trim(),
+          )?.id
+      : undefined;
   const textOf = (bubble: BubbleInfo) =>
     bubble.role === 'user' ? ownerText(bubble.content) : bubble.content;
   const bubbleActions = (bubble: BubbleInfo): ReactNode => (
     <MessageActions
       role={bubble.role}
       pinned={pinned.has(bubble.messageId)}
-      canRetry={bubble.messageId === lastOwner}
+      canRetry={[lastOwner, lastReply].includes(bubble.messageId)}
       retryBlocked={retryBlocked}
       onEdit={() =>
         void branch(
@@ -133,7 +147,7 @@ export function useMessageActions({
         )
       }
       onRetry={() => {
-        const message = byId.get(bubble.messageId);
+        const message = lastOwner && byId.get(lastOwner);
         if (message) onRetry(message);
       }}
       onBranch={() => void branch(bubble.messageId)}

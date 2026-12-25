@@ -6,7 +6,7 @@ A Dot always knows the names of its skills and when to use them. It reads the wh
 
 ## Add a skill
 
-Open **Settings → Skills** and press **New skill**.
+Open **Store → Skills** and press **New skill**.
 
 - **Name:** up to 64 characters. Each skill has its own.
 - **When to use it:** one or two sentences, such as "When a client asks for a price". The Dot decides by this text whether a job fits, so write it from the side of the job.
@@ -19,7 +19,7 @@ A skill does not replace the role of a Dot. The role says who the Dot is and goe
 
 ### Ready-made
 
-**Settings → Skills** lists a few skills that come with FullDots. **Open** one, change what you do differently, choose the Dots and save it. From then on it is yours, and an update of FullDots does not change it.
+**Store → Skills** lists a few skills that come with FullDots. **Open** one, change what you do differently, choose the Dots and save it. From then on it is yours, and an update of FullDots does not change it.
 
 - **Client promises:** one page for each client with who promised what, by when, and the sentence it comes from. Says whether a new wish is part of what was agreed.
 - **Late invoice:** a payment reminder that gets firmer step by step.

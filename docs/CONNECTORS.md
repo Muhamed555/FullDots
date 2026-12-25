@@ -50,7 +50,7 @@ The **Token alternative** column names the environment variable for a token. For
 
 ## Discover servers
 
-**Discover** is the second tab on **Settings → Connectors**. It searches the public [MCP registry](https://registry.modelcontextprotocol.io) for servers you might connect to, and lists each result with its name, description, version and a link to its repository.
+**Discover** is the second tab on **Store → Connectors**. It searches the public [MCP registry](https://registry.modelcontextprotocol.io) for servers you might connect to, and lists each result with its name, description, version and a link to its repository.
 
 - **Off by default.** Set `CONNECTORS_REGISTRY_SEARCH=true` in `.env` and restart FullDots to turn it on. While it is off, the tab explains how and shows no search box. The route answers `403` with a message that says how to turn it on.
 - **Your search text leaves this machine.** Each search sends the text you type to `registry.modelcontextprotocol.io`. The request carries only that text and the paging values the registry needs. It has no cookies, no account and no connector values. Leave the setting off if you do not want the text to leave the machine.
@@ -108,7 +108,7 @@ Notes on specific presets:
 
 To connect a service with your browser:
 
-1. Open **Settings → Connectors** and pick the service.
+1. Open **Store → Connectors** and pick the service.
 2. Choose **Connect with browser**.
 3. Sign in on the service's page in the pop-up. The pop-up closes when sign-in finishes, and the connector shows **Connected**.
 

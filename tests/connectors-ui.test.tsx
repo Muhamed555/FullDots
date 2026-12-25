@@ -304,7 +304,7 @@ describe('DotConnectorGrants', () => {
 
   it('shows an empty state without connectors and skips disabled ones', () => {
     expect(render([])).toContain(
-      'No connectors yet. Add one in Settings → Connectors.',
+      'No connectors yet. Add one in Store → Connectors.',
     );
     const off = connector(
       'off',
@@ -313,7 +313,7 @@ describe('DotConnectorGrants', () => {
     );
     const html = render([off]);
     expect(html).not.toContain('data-connector');
-    expect(html).toContain('Settings → Connectors');
+    expect(html).toContain('Store → Connectors');
   });
 
   it('turns "*" into an explicit list when a write tool is ticked, and back again', () => {
@@ -405,7 +405,7 @@ describe('WorkspaceDialog', () => {
     settings: { researchAllowed: true, memoryAllowed: true },
   } as unknown as State;
 
-  it('renders a Connectors section in the settings dialog', () => {
+  it('renders Settings as a page with its tabs', () => {
     const html = renderToStaticMarkup(
       <WorkspaceDialog
         dialog={{ type: 'settings' }}
@@ -416,7 +416,7 @@ describe('WorkspaceDialog', () => {
       />,
     );
     expect(html).toContain('role="tab"');
-    for (const tab of ['General', 'Connectors', 'About'])
+    for (const tab of ['General', 'Computers', 'About'])
       expect(html).toContain(tab);
     expect(html).toContain('Service setup');
   });

@@ -60,6 +60,16 @@ export function pageRoutes(platform: Platform) {
         : null,
     );
   });
+  // shortcut: whole pages, so the client can search their text; page through them when a workspace
+  // holds thousands.
+  app.get('/library', (c) => {
+    const { pages, spaceFiles } = platform.workspace;
+    const spaces = platform.workspace.spaces();
+    return c.json({
+      pages: spaces.flatMap((space) => pages.list(space.id)),
+      files: spaces.flatMap((space) => spaceFiles.list(space.id)),
+    });
+  });
   app.get('/spaces/:spaceId/pages', (c) =>
     c.json(platform.workspace.pages.list(c.req.param('spaceId'))),
   );
