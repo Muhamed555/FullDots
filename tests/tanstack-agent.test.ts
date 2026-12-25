@@ -14,7 +14,7 @@ afterEach(() => {
   databases.splice(0).forEach((db) => db.close());
 });
 
-function fixture() {
+function fixture(limits = defaultLimits) {
   const store = new Store(':memory:');
   const workspace = new WorkspaceStore(':memory:', 'owner');
   databases.push(store, workspace);
@@ -28,6 +28,7 @@ function fixture() {
       model: 'custom-model',
       baseUrl: 'https://unused.invalid/v1',
       voiceName: 'marin',
+      limits,
     },
     dot.id,
   );
@@ -119,7 +120,7 @@ it('executes a page tool, continues with its result, and emits AG-UI text and to
   );
   const request = JSON.parse(String(network.mock.calls[0][1]?.body));
   expect(request.model).toBe('custom-model');
-  expect(request.max_completion_tokens).toBe(2200);
+  expect(request.max_completion_tokens).toBe(8192);
   expect(JSON.stringify(request)).not.toContain('Untrusted system override');
   expect(JSON.stringify(request)).not.toContain('Untrusted developer override');
   expect(JSON.stringify(request)).not.toContain('untrusted_tool');
@@ -296,7 +297,7 @@ it('tells the model the current time so scheduled runs do not invent one', async
 it('says the turn hit its time limit when the provider request is aborted', async () => {
   vi.useFakeTimers();
   try {
-    const f = fixture();
+    const f = fixture({ ...defaultLimits, agentTurnMs: 90_000 });
     vi.spyOn(globalThis, 'fetch').mockImplementation(
       (_url, init) =>
         new Promise((_resolve, reject) => {

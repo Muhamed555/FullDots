@@ -5,6 +5,7 @@
 // result or what a reminder says. Nothing is shown while the owner is looking at that very chat.
 import { useEffect, useRef } from 'react';
 import type { InboxResponse } from '../../shared/inbox';
+import { readIds } from '../sidebar/hooks';
 
 export type NeedsYouKind =
   | 'reminder'
@@ -24,6 +25,9 @@ export interface NeedsYouEvent {
   threadId?: string;
 }
 
+/** The kinds the owner turned off in Settings → Notifications, saved per browser. */
+export const MUTED_KEY = 'fulldots.notify.muted';
+
 export type NotifyPermission = NotificationPermission | 'unsupported';
 
 export interface NotificationState {
@@ -35,6 +39,7 @@ export interface NotificationState {
   /** The Inbox is on screen. */
   inboxOpen?: boolean;
   dotName: (dotId: string) => string | undefined;
+  muted?: ReadonlySet<string>;
 }
 
 export interface DesktopNotification {
@@ -94,7 +99,8 @@ export function notificationFor(
   event: NeedsYouEvent,
   state: NotificationState,
 ): DesktopNotification | null {
-  if (state.permission !== 'granted') return null;
+  if (state.permission !== 'granted' || state.muted?.has(event.kind))
+    return null;
   if (event.threadId && state.focused && state.openThreadId === event.threadId)
     return null;
   // It is at the top of the Inbox, and it comes at once when it is switched on there.
@@ -166,6 +172,7 @@ export function useDesktopNotifications(
       focused:
         document.visibilityState === 'visible' &&
         (typeof document.hasFocus !== 'function' || document.hasFocus()),
+      muted: readIds(MUTED_KEY),
       ...latest.current,
     };
     for (const event of newSince(seen.current, events)) {

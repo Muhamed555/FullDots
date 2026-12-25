@@ -12,9 +12,13 @@ Download the installer for your system from the
 
 | System  | File                                                                           |
 | ------- | ------------------------------------------------------------------------------ |
-| Windows | `FullDots-x.y.z-Setup.exe`                                                     |
+| Windows | `FullDots-x.y.z.msi`, or `FullDots-x.y.z-Setup.exe`                            |
 | macOS   | `FullDots-x.y.z-arm64.dmg` (Apple silicon) or `FullDots-x.y.z-x64.dmg` (Intel) |
 | Linux   | the `.deb`                                                                     |
+
+On Windows the two files install the same app, for you only and without an administrator, and it
+keeps itself up to date either way. The `.msi` is a step-by-step installer; `Setup.exe` asks
+nothing. To remove FullDots, use **Settings → Apps**.
 
 Open FullDots, then add a model in **Settings → Models**. Everything else works as described in
 the rest of these docs.
@@ -33,8 +37,11 @@ info**, then **Run anyway**). On macOS, open FullDots once and close the notice,
 - **It keeps running.** On Windows, closing the window leaves FullDots in the tray, so scheduled
   work and connected channels carry on. Open it again, or quit it, from the tray icon. The tray
   menu shows the running version, can turn this off, and can start FullDots when you sign in.
-- **It updates itself.** When a new version is ready, a notice appears in the corner with a
-  Restart button. On Linux, and on macOS until the app is signed, the notice links to the
+- **Its own settings.** **Settings → App and updates** has the update check, opening at login, keeping
+  FullDots in the tray, and keeping the computer awake so that flows run on time. The tray menu has
+  the first three as well.
+- **It updates itself.** FullDots looks for a new version when it opens and every hour. A notice in
+  the corner shows the download, then a Restart button; FullDots closes, installs it and opens again. On Linux, and on macOS until the app is signed, the notice links to the
   download instead. **Help → Check for Updates…** looks right away.
 - **Links open in your browser.** A link to another site, and a connector's sign-in, open in your
   own browser, where your sign-ins and password manager already are.

@@ -26,6 +26,13 @@ export const DESKTOP_UPDATE_STATUSES = [
   'error',
 ] as const satisfies readonly DesktopUpdate['status'][];
 
+/** What the desktop app does besides showing the page. `null`: this computer cannot do it. */
+export interface DesktopChoices {
+  openAtLogin: boolean | null;
+  keepRunning: boolean | null;
+  keepAwake: boolean;
+}
+
 export interface DesktopBridge {
   readonly platform: DesktopPlatform;
   /** The installed version, the same number as the web app's package.json. */
@@ -36,6 +43,11 @@ export interface DesktopBridge {
   installUpdate(): Promise<void>;
   /** Calls the listener on every change; returns the function that stops it. */
   onUpdate(listener: (update: DesktopUpdate) => void): () => void;
+  /** Not in a shell from before 2.6. */
+  getChoices?(): Promise<DesktopChoices>;
+  /** Saves these and answers with all of them. */
+  setChoices?(choices: Partial<DesktopChoices>): Promise<DesktopChoices>;
+  openDataFolder?(): Promise<void>;
 }
 
 /** The shell this page runs in, or undefined in a browser (and in tests without a window). */

@@ -1,5 +1,8 @@
 // The one message composer, for a new chat (with starter chips) and for an open chat (with the
 // source link and Stop). Popovers such as @mentions (P2) and /prompts (P8) plug in through `triggers`.
+import { SEND_WITH_CTRL } from '../chat-composer';
+import { shortcutLabel } from '../palette/palette-model';
+import { readFlag } from '../sidebar/hooks';
 import {
   useId,
   useLayoutEffect,
@@ -182,7 +185,17 @@ export function Composer({
   const meta = (
     <div className="fd-composer-meta">
       <span className="fd-composer-hint" aria-hidden="true">
-        <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line
+        {readFlag(SEND_WITH_CTRL, false) ? (
+          <>
+            <kbd>{shortcutLabel().startsWith('⌘') ? '⌘' : 'Ctrl'}</kbd>+
+            <kbd>Enter</kbd> to send
+          </>
+        ) : (
+          <>
+            <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> new
+            line
+          </>
+        )}
       </span>
       {showCount && (
         <span

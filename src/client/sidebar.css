@@ -287,20 +287,114 @@
 .sb-chat-main > .sb-unread {
   margin-left: auto;
 }
-.sb .sb-unread-filter {
-  height: 22px;
-  margin: 0 4px 0 auto;
-  padding: 0 9px;
-  border-radius: 11px;
-  background: var(--sb-hover);
-  color: var(--sb-muted);
-  font-size: 11.5px;
-  font-weight: 600;
+/* More than one: the mark counts them. */
+.sb-avatar > .sb-unread:not(:empty) {
+  width: auto;
+  min-width: 17px;
+  height: 17px;
+  top: -3px;
+  right: -5px;
+  padding: 0 4px;
+  border-radius: 9px;
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
 }
-.sb .sb-unread-filter[aria-pressed='true'],
-.sb .sb-unread-filter[aria-pressed='true']:hover:not(:disabled) {
+.has-news .sb-dot-name {
+  font-weight: 720;
+}
+.has-news .sb-dot-status.idle {
+  color: var(--sb-ink);
+  font-weight: 500;
+}
+
+/* ---- Find, and All or Unread ------------------------------------------- */
+.sb-find {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--sb-hover);
+  color: var(--text-faint);
+}
+.sb-find:focus-within {
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+.sb .sb-find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--sb-ink);
+  font-size: 13px;
+}
+.sb-tabs {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  height: 38px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--sb-line);
+}
+.sb .sb-tabs button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sb-muted);
+  font-weight: 560;
+}
+.sb .sb-tabs button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--sb-ink);
+  color: var(--sb-ink);
+}
+.sb-tabs button > span {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
   background: var(--accent-solid);
   color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 18px;
+  text-align: center;
+}
+.sb-tabs .sb-icon {
+  margin-left: auto;
+}
+.sb-tabs .sb-icon + .sb-icon {
+  margin-left: -10px;
+}
+.sb .sb-away {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 0 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 560;
+}
+.is-away .sb-avatar {
+  opacity: 0.55;
+}
+.sb .sb-found .sb-avatar {
+  width: 26px;
+  height: 26px;
 }
 
 /* One Dot, as a line in a messenger: its face, its name with the time of its last chat, and what was
@@ -714,6 +808,17 @@
 .sb .sb-place[aria-current='page']:hover:not(:disabled) {
   background: transparent;
 }
+/* A place that opens a menu: More and Help. */
+.sb .sb-rail-menu {
+  opacity: 1;
+}
+.sb .sb-rail-menu:is(.here, .open) {
+  background: var(--sb-active);
+  color: var(--sb-ink);
+}
+.sb .sb-rail-menu.open .sb-place-name {
+  opacity: 0;
+}
 /* The name of a place, at once and next to it. */
 .sb-place-name {
   position: absolute;
@@ -781,6 +886,11 @@
   line-height: 16px;
   text-align: center;
 }
+/* Only new and waiting things stand out; the number of tasks is no news. */
+.sb-badge:not(.new, .needs) {
+  background: var(--surface-6);
+  color: var(--text-muted);
+}
 /* What waits for the owner is amber everywhere: the Inbox badge, a Dot's count, "Needs you". */
 .sb-badge.needs {
   background: var(--amber-100);
@@ -825,6 +935,22 @@
   color: var(--sb-muted);
   font-size: 11px;
   white-space: nowrap;
+}
+.sb-menu .sb-menu-row {
+  display: flex;
+  align-items: center;
+}
+.sb-menu .sb-menu-toggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 34px;
+  color: var(--text-faint);
+}
+.sb-menu .sb-menu-toggle[aria-checked='true'] {
+  color: var(--accent);
 }
 .sb-menu .sb-menu-item[aria-current] {
   background: var(--sb-active);
@@ -923,6 +1049,9 @@
   .sb .sb-more {
     width: 36px;
     height: 36px;
+  }
+  .sb-row-wrap > .sb-more,
+  .sb-chat > .sb-more {
     margin-top: -18px;
   }
   .sb .sb-chat-input {

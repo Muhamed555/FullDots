@@ -1,6 +1,6 @@
 // Notices a Dot that goes in circles: the same call, with the same input and the same answer, again and
-// again. The Dot is told once and can try another way. If it goes on, the turn ends early with a
-// summary (see turn-budget.ts) instead of using up every step it has.
+// again. The Dot is told and can try another way. If it goes on where nobody is watching, the turn ends
+// early with a summary (see turn-budget.ts). In a chat it is told again: only the owner stops it there.
 import { createHash } from 'node:crypto';
 import { defineChatMiddleware } from '@tanstack/ai';
 import type { TurnBudget } from './turn-budget.js';
@@ -49,15 +49,15 @@ function parsed(text: string): unknown {
   }
 }
 
-const tell = (tool: string) =>
-  `You have called ${tool} ${TELL_AT} times with the same input and got the same answer each time. Doing it again will not change anything. Try a different way. If you are waiting for something, or there is no other way, stop using tools and tell the user what you found and what blocks you.`;
+const tell = ({ tool, count }: { tool: string; count: number }) =>
+  `You have called ${tool} ${count} times with the same input and got the same answer each time. Doing it again will not change anything. Try a different way. If you are waiting for something, or there is no other way, stop using tools and tell the user what you found and what blocks you.`;
 
-export function loopGuard(budget: TurnBudget) {
+export function loopGuard(budget: TurnBudget, watched = false) {
   const counts = new Map<string, number>();
   /** Calls the Dot has been told about. */
   const told = new Set<string>();
   /** To be said before the next model step: the call and its tool. */
-  const pending = new Map<string, string>();
+  const pending = new Map<string, { tool: string; count: number }>();
   return defineChatMiddleware({
     name: 'loop-guard',
     onAfterToolCall(_ctx, info) {
@@ -80,17 +80,18 @@ export function loopGuard(budget: TurnBudget) {
         .digest('hex');
       const count = (counts.get(call) ?? 0) + 1;
       counts.set(call, count);
-      if (told.has(call)) {
+      if (told.has(call) && !watched) {
         if (count >= STOP_AT) budget.wrapUp = 'circles';
-      } else if (count >= TELL_AT) pending.set(call, info.toolName);
+      } else if (count % TELL_AT === 0)
+        pending.set(call, { tool: info.toolName, count });
     },
     onConfig(ctx, config) {
       if (ctx.phase !== 'beforeModel' || budget.wrapUp || !pending.size) return;
-      const tools = new Set(pending.values());
+      const notes = [...pending.values()].map(tell);
       for (const call of pending.keys()) told.add(call);
       pending.clear();
       return {
-        systemPrompts: [...config.systemPrompts, ...[...tools].map(tell)],
+        systemPrompts: [...config.systemPrompts, ...notes],
       };
     },
   });

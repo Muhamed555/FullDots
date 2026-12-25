@@ -935,10 +935,12 @@ describe('secrets and redact', () => {
 describe('presets', () => {
   it('defines every provider with a documented endpoint', () => {
     expect(modelPresets.map((preset) => preset.id)).toEqual([
+      'chatgpt',
       'openai',
       'anthropic',
       'gemini',
       'openrouter',
+      'opencode',
       'groq',
       'mistral',
       'deepseek',
@@ -959,7 +961,7 @@ describe('presets', () => {
           checkProviderBaseUrl(preset, preset.baseUrl!, { allowLan: false }),
         ).toBeUndefined();
       }
-      if (!preset.local && preset.id !== 'custom')
+      if (!preset.local && preset.id !== 'custom' && preset.signIn !== 'only')
         expect(preset.keysUrl).toMatch(/^https:\/\//);
       expect(preset.models.path.startsWith('/')).toBe(true);
     }
@@ -983,7 +985,7 @@ describe('presets', () => {
       modelPresets
         .filter((preset) => preset.maxTokensKey === 'max_completion_tokens')
         .map((preset) => preset.id),
-    ).toEqual(['openai', 'openrouter', 'groq', 'cerebras']);
+    ).toEqual(['chatgpt', 'openai', 'openrouter', 'groq', 'cerebras']);
   });
 });
 

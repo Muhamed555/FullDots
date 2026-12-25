@@ -24,6 +24,7 @@ export interface Updates {
 
 const MANUAL_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 45_000;
+const INSTALL_TIMEOUT_MS = 30_000;
 const settled = (update: DesktopUpdate) =>
   update.status !== 'checking' && update.status !== 'idle';
 
@@ -31,8 +32,10 @@ export function createUpdates(options: {
   version: string;
   log: Log;
   onChange: (update: DesktopUpdate) => void;
-  /** Stops the server before the app quits to install. */
-  beforeInstall: () => Promise<void>;
+  /** Shows the update screen and stops the server before the app quits to install. */
+  beforeInstall: (version: string) => Promise<void>;
+  /** The app is still here well after it should have quit to install. */
+  onStuck: () => void;
 }): Updates {
   const { log, version } = options;
   let current: DesktopUpdate = { status: 'idle' };
@@ -143,7 +146,8 @@ export function createUpdates(options: {
         return;
       }
       if (current.status !== 'ready') return;
-      await options.beforeInstall();
+      await options.beforeInstall(current.version);
+      setTimeout(options.onStuck, INSTALL_TIMEOUT_MS);
       autoUpdater.quitAndInstall();
     },
   };

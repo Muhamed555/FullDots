@@ -1,4 +1,4 @@
-// Settings → Channels → Voice messages: which provider turns recordings into text.
+// Settings → Voice: which provider turns recordings into text.
 import { useEffect, useId, useState } from 'react';
 import { Mic } from 'lucide-react';
 import type {

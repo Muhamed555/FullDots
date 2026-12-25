@@ -28,7 +28,7 @@ AI coworkers with their own roles, tools and computers. They run on your machine
 <a href="https://github.com/asasemahmed/FullDots/releases/latest"><img src="https://img.shields.io/badge/Linux-f59e0b?style=for-the-badge&logo=linux&logoColor=black" alt="Download FullDots for Linux" height="38" /></a>
 <a href="https://fulldots.asemahmed.com"><img src="https://img.shields.io/badge/Website-10b981?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit the FullDots website" height="38" /></a>
 
-<sub>Free and open source. The download buttons open the latest release: take <code>Setup.exe</code> for Windows, <code>arm64.dmg</code> (Apple silicon) or <code>x64.dmg</code> (Intel) for a Mac, and <code>.deb</code> for Linux.</sub>
+<sub>Free and open source. The download buttons open the latest release: take the <code>.msi</code> for Windows, <code>arm64.dmg</code> (Apple silicon) or <code>x64.dmg</code> (Intel) for a Mac, and <code>.deb</code> for Linux.</sub>
 
 [Run it in your browser](#run-it-in-your-browser) · [What's new](#whats-new-in-26) · [Features](#features) · [Documentation](#documentation)
 
@@ -46,15 +46,15 @@ Most AI tools give you one chat box and ask you to trust it. FullDots gives you 
 
 Each **Dot** is a coworker with a role, a model, the tools you grant it and, if you want, a computer of its own with a browser, files and a shell. Every Dot is a round penguin with its own colour, species and gear, so a team reads at a glance.
 
-| You want to…                  | With FullDots                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Get something you can use** | Dots save tables, documents and working web pages. They open beside the chat, not as a wall of text.            |
-| **Stop repeating yourself**   | Say "every Monday at 9" and turn it on with one click. Tasks that repeat get faster and cheaper.                |
-| **Sleep while it works**      | Dots work to the end at night. What would go out waits for your signature in the morning.                       |
-| **Stay in control**           | Sending, paying, deleting and publishing ask first, and you can take back what a Dot changed in your Spaces.    |
-| **Keep your data**            | Everything is in one SQLite file on your machine. No accounts and no telemetry.                                 |
-| **Use the model you like**    | Fourteen provider presets, or a model on your own computer with Ollama or LM Studio. Each Dot can have its own. |
-| **Know what it costs**        | Tokens and estimated cost for each Dot, model and day, with budgets.                                            |
+| You want to…                  | With FullDots                                                                                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Get something you can use** | Dots save tables, documents and working web pages. They open beside the chat, not as a wall of text.                                                 |
+| **Stop repeating yourself**   | Say "every Monday at 9" and turn it on with one click. Tasks that repeat get faster and cheaper.                                                     |
+| **Sleep while it works**      | Dots work to the end at night. What would go out waits for your signature in the morning.                                                            |
+| **Stay in control**           | Sending, paying, deleting and publishing ask first, and you can take back what a Dot changed in your Spaces.                                         |
+| **Keep your data**            | Everything is in one SQLite file on your machine. No accounts and no telemetry.                                                                      |
+| **Use the model you like**    | Sign in with ChatGPT or OpenRouter, use one of sixteen presets, or a model on your own computer with Ollama or LM Studio. Each Dot can have its own. |
+| **Know what it costs**        | Tokens and estimated cost for each Dot, model and day, with budgets.                                                                                 |
 
 > [!NOTE]
 > FullDots is built for a single owner: there are no user accounts or shared workspaces. It started as a fork of [CopilotKit OpenDots](https://github.com/CopilotKit/OpenDots); see [FullDots and OpenDots](#fulldots-and-opendots).
@@ -90,11 +90,15 @@ Version 2.6.0 is a new way around FullDots. It feels like a messenger, and every
 </tr>
 </table>
 
+- **Connect in one click.** Sign in with ChatGPT or OpenRouter on the first page, use Ollama, or paste a key.
+- **Dots work until the job is done** or you press **Stop**. No more pauses after 90 seconds. You can still set limits.
 - **Chats like a messenger.** Each Dot shows its last message, the time and what you have not read. The chats you open are tabs.
 - **See it think.** Thoughts and tools show as one list of steps, and fold away when the reply starts.
 - **Pictures in the chat.** Ask to see something, and you get pictures instead of links.
 - **Your model in reach.** The provider and model of the open Dot are at the top, with how long it may think.
 - **The computer has its own page,** and Dots use it only when a task needs one. Ordinary questions no longer open it.
+- **Catch up** on new replies one after another, find every chat in **Threads**, and see the week of your Dots in **Schedule**.
+- **Make it yours.** Settings has pages for appearance, notifications, keyboard, voice and data.
 - **Start a chat your way.** With any Dot, with **Alt+N**, or in a copy of the chat you are in.
 
 The full list is in the [changelog](docs/CHANGELOG.md).
@@ -160,7 +164,7 @@ A walk through an ordinary day, using nothing but the features in this repositor
 
 **Asked first.** Sending, paying, deleting, publishing and destructive commands pause for you. An approval covers that exact action, once, and survives a restart. Dots reach only the Spaces, connectors and tools you grant, and connectors are read-only by default.
 
-**Any model.** Fourteen provider presets, from OpenAI, Anthropic and Gemini to Ollama and LM Studio, plus any OpenAI-compatible server. Each Dot can use its own model.
+**Any model.** Sixteen provider presets, from ChatGPT, OpenAI, Anthropic and Gemini to Ollama and LM Studio, plus any OpenAI-compatible server. Each Dot can use its own model.
 
 ## Design
 
@@ -171,7 +175,7 @@ FullDots has one look, shared by the app and its website, and it opens in the da
 - **A calm chat.** Your messages sit in a bubble and answers read as plain text, with dates between them. The message box is a rounded pill whose rim brightens while you type.
 - **Every place in one spot.** The icons on the left never move, and the column beside them follows the page. Close it and only the icons stay.
 - **Mission control at a glance.** Each Dot sits in its own band at the top of its card, with a coloured status pill, its queue and today's tokens.
-- **Your choice of theme.** Dark by default; **Settings → General → Appearance** switches to Light or to System. Both themes meet WCAG AA contrast for text, and a test keeps them in step.
+- **Your choice of theme.** Dark by default; **Settings → Appearance** switches to Light or to System, with six accents. Both themes meet WCAG AA contrast for text, and a test keeps them in step.
 
 ![The same Scout chat in the Light theme, with the saved table beside it](docs/screenshots/chat-with-file-light.png)
 
@@ -201,7 +205,7 @@ FullDots has one look, shared by the app and its website, and it opens in the da
 
 ## Quick start
 
-You need an API key for a supported provider, or a local [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) server.
+You need a ChatGPT Plus or Pro plan, an OpenRouter account, an API key for another supported provider, or a local [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) server.
 
 ### Desktop app
 
@@ -209,7 +213,7 @@ The quickest way to start. Download it from the [latest release](https://github.
 
 | System  | File                                                            |
 | ------- | --------------------------------------------------------------- |
-| Windows | `FullDots-x.y.z-Setup.exe`                                      |
+| Windows | `FullDots-x.y.z.msi`, or `FullDots-x.y.z-Setup.exe`             |
 | macOS   | `FullDots-x.y.z-arm64.dmg` (Apple silicon) or `x64.dmg` (Intel) |
 | Linux   | `fulldots_x.y.z_amd64.deb`                                      |
 
@@ -227,7 +231,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173>, then add a provider in **Settings → Models**. You can also set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` in `.env` and restart. Without a model the app shows a setup screen and never invents replies.
+Open <http://127.0.0.1:5173>, then connect a model on the first page: sign in with ChatGPT or OpenRouter, use Ollama, or paste a key. You can also set `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `OPENAI_MODEL` in `.env` and restart. Without a model the app shows that page and never invents replies.
 
 ### With Docker
 
@@ -260,23 +264,23 @@ Every turn runs through the server. Before a Dot uses a computer, a connector or
 
 All settings live in `.env`. [`.env.example`](.env.example) lists every variable with its default.
 
-| Variable                                            | Purpose                                                                                     |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | The built-in default provider. Add others in **Settings → Models**.                         |
-| `OWNER_TOKEN`                                       | Required (24+ characters) when `HOST` is not loopback, and by the Docker setup.             |
-| `APP_ORIGIN`                                        | The exact address you open the app at. Browser sign-in for connectors redirects back to it. |
-| `DATABASE_PATH`                                     | The SQLite file. Default `data/opendots.sqlite`.                                            |
-| `CONNECTOR_SECRET_KEY`                              | Key for stored secrets. If unset, `data/connector.key` is created once.                     |
-| `WEB_SEARCH_PROVIDER`, `SEARXNG_URL`                | `duckduckgo` (default), `browser`, `searxng` (your own SearXNG) or `disabled`.              |
-| `COMPUTER_BROWSER_MODE`                             | `headed` (default, far fewer captchas) or `headless` for Dot computers.                     |
-| `SPACE_FILE_MAX_MB`                                 | Largest file a Space accepts. Default 10, at most 50.                                       |
-| `CONNECTORS_ALLOW_STDIO`                            | Lets connectors start local programs. Off by default.                                       |
-| `AGENT_TURN_TIMEOUT`, `AGENT_MAX_STEPS`             | How long and how many steps a Dot may take in one turn. Defaults: 90 seconds and 8 steps.   |
-| `CHAT_HISTORY_MAX_TOKENS`                           | When older messages of a long chat are summarised for the model. Default 60,000 tokens.     |
-| `NOTIFY_WEBHOOK_URL`                                | Optional. Receives a title, text and link for new approvals, hand-offs and usage warnings.  |
-| `BACKGROUND_CONCURRENCY`                            | Background tasks running at once (different Dots). Default 4, at most 8.                    |
-| `DOT_DAILY_TOKEN_WARN`                              | Tokens per Dot per day before you are warned. Default 2,000,000.                            |
-| `TEAM_MAX_DEPTH`, `DELEGATION_TIMEOUT`              | How many hand-offs may chain (default 2) and how long a teammate may work (default 300 s).  |
+| Variable                                            | Purpose                                                                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | The built-in default provider. Add others in **Settings → Models**.                                               |
+| `OWNER_TOKEN`                                       | Required (24+ characters) when `HOST` is not loopback, and by the Docker setup.                                   |
+| `APP_ORIGIN`                                        | The exact address you open the app at. Browser sign-in for connectors redirects back to it.                       |
+| `DATABASE_PATH`                                     | The SQLite file. Default `data/opendots.sqlite`.                                                                  |
+| `CONNECTOR_SECRET_KEY`                              | Key for stored secrets. If unset, `data/connector.key` is created once.                                           |
+| `WEB_SEARCH_PROVIDER`, `SEARXNG_URL`                | `duckduckgo` (default), `browser`, `searxng` (your own SearXNG) or `disabled`.                                    |
+| `COMPUTER_BROWSER_MODE`                             | `headed` (default, far fewer captchas) or `headless` for Dot computers.                                           |
+| `SPACE_FILE_MAX_MB`                                 | Largest file a Space accepts. Default 10, at most 50.                                                             |
+| `CONNECTORS_ALLOW_STDIO`                            | Lets connectors start local programs. Off by default.                                                             |
+| `AGENT_TURN_TIMEOUT`, `AGENT_MAX_STEPS`             | How long and how many steps a Dot may take in one turn. Without them a Dot works until it is done or you stop it. |
+| `CHAT_HISTORY_MAX_TOKENS`                           | When older messages of a long chat are summarised for the model. Default 60,000 tokens.                           |
+| `NOTIFY_WEBHOOK_URL`                                | Optional. Receives a title, text and link for new approvals, hand-offs and usage warnings.                        |
+| `BACKGROUND_CONCURRENCY`                            | Background tasks running at once (different Dots). Default 4, at most 8.                                          |
+| `DOT_DAILY_TOKEN_WARN`                              | Tokens per Dot per day before you are warned. Default 2,000,000.                                                  |
+| `TEAM_MAX_DEPTH`, `DELEGATION_TIMEOUT`              | How many hand-offs may chain (default 2) and how long a teammate may work (default: no limit).                    |
 
 ## Security
 
@@ -368,16 +372,16 @@ docs/        Guides, brand assets and screenshots
 
 FullDots was forked from [CopilotKit OpenDots](https://github.com/CopilotKit/OpenDots) at upstream commit `c2569bb` (2 October 2026), and the upstream history is kept in this repository.
 
-|                           | OpenDots at the fork point      | FullDots                                      |
-| ------------------------- | ------------------------------- | --------------------------------------------- |
-| Conversation storage      | Hosted CopilotKit Intelligence  | Local SQLite                                  |
-| Web search                | Parallel by default, with a key | Keyless, or through the Dot's own browser     |
-| Telemetry                 | CopilotKit telemetry            | Off                                           |
-| Models                    | One provider set in `.env`      | 14 presets, encrypted keys, a model per Dot   |
-| Connectors                | None                            | MCP with browser sign-in and per-Dot grants   |
-| Approvals and hand-off    | None                            | Risky actions pause, and you type the secrets |
-| Teams, Spaces with files  | None                            | Hand-offs, files and result cards             |
-| Slack, Automatic Learning | Included                        | Removed (both depend on Intelligence)         |
+|                           | OpenDots at the fork point      | FullDots                                               |
+| ------------------------- | ------------------------------- | ------------------------------------------------------ |
+| Conversation storage      | Hosted CopilotKit Intelligence  | Local SQLite                                           |
+| Web search                | Parallel by default, with a key | Keyless, or through the Dot's own browser              |
+| Telemetry                 | CopilotKit telemetry            | Off                                                    |
+| Models                    | One provider set in `.env`      | 16 presets, sign-in or encrypted keys, a model per Dot |
+| Connectors                | None                            | MCP with browser sign-in and per-Dot grants            |
+| Approvals and hand-off    | None                            | Risky actions pause, and you type the secrets          |
+| Teams, Spaces with files  | None                            | Hand-offs, files and result cards                      |
+| Slack, Automatic Learning | Included                        | Removed (both depend on Intelligence)                  |
 
 OpenDots has kept moving since the fork. FullDots does not merge upstream wholesale; useful changes are ported one at a time, adapted and tested, and listed in the [changelog](docs/CHANGELOG.md). Not ported: dark mode ([#81](https://github.com/CopilotKit/OpenDots/pull/81); FullDots has its own dark and light themes), OpenDots's per-Dot MCP connections ([#52](https://github.com/CopilotKit/OpenDots/pull/52), FullDots has its own connectors), and anything tied to telemetry or the hosted Intelligence service.
 

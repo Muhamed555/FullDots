@@ -17,4 +17,11 @@
   } catch (error) {
     /* localStorage can be blocked; the page keeps the dark default from index.html. */
   }
+  try {
+    // Accent, chat text and motion. look.ts checks the values as soon as the app loads.
+    var look = JSON.parse(localStorage.getItem('fulldots.look') || '{}');
+    for (var key in look) document.documentElement.dataset[key] = look[key];
+  } catch (error) {
+    /* The defaults. */
+  }
 })();

@@ -15,9 +15,11 @@ import {
   Cpu,
   Flame,
   Layers,
+  MessageCircle,
   Orbit,
   Server,
   Sparkles,
+  SquareTerminal,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -38,6 +40,8 @@ const MARKS: Record<string, ModelMark> = {
   openai: glyph(Sparkles, '#0E8F6E'),
   anthropic: brand(siAnthropic),
   gemini: brand(siGooglegemini),
+  chatgpt: glyph(MessageCircle, '#0E8F6E'),
+  opencode: glyph(SquareTerminal, '#242424'),
   // Simple Icons lists OpenRouter in pale grey, weak on a light tile: use the brand blue.
   openrouter: glyph(Orbit, '#6467F2'),
   groq: glyph(Zap, '#F55036'),

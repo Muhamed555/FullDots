@@ -441,7 +441,7 @@ describe('a voice message in Telegram', () => {
   it('says how to set it up, without loading the recording', async () => {
     const r = await rig({ speech: false });
     await r.say();
-    expect(r.sent()).toContain('Settings → Channels → Voice messages');
+    expect(r.sent()).toContain('Settings → Voice');
     r.store.updateSettings({
       speechModel: { providerId: 'gone', model: 'whisper' },
     });

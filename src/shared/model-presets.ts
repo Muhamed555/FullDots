@@ -4,10 +4,12 @@
 // Facts verified against official docs on 2026-10-09 (see MODEL-PROVIDERS-PLAN.md section 1).
 
 export type ModelPresetId =
+  | 'chatgpt'
   | 'openai'
   | 'anthropic'
   | 'gemini'
   | 'openrouter'
+  | 'opencode'
   | 'groq'
   | 'mistral'
   | 'deepseek'
@@ -32,12 +34,17 @@ export interface ModelPreset {
   /** Runs on this computer: http on loopback allowed, key optional. */
   local?: boolean;
   keyOptional?: boolean;
+  /**
+   * The owner can connect by signing in at the provider (src/server/model-sign-in): `only` where there
+   * is no key to paste, `or-key` where both work.
+   */
+  signIn?: 'only' | 'or-key';
   /** Observed key prefixes; the UI only warns, it never rejects. */
   keyHint?: { prefix: string[]; label: string };
   maxTokensKey: 'max_tokens' | 'max_completion_tokens';
   models: {
     path: string;
-    shape: 'openai' | 'array' | 'gemini';
+    shape: 'openai' | 'array' | 'gemini' | 'chatgpt' | 'opencode';
     auth: 'bearer' | 'x-api-key';
     headers?: Record<string, string>;
   };
@@ -46,6 +53,10 @@ export interface ModelPreset {
    * (OpenRouter), so a working list does not prove the key works.
    */
   keyCheckPath?: string;
+  /** A pattern for a good first model; the newest match is suggested (see `starterModel`). */
+  starter?: string;
+  /** A pattern for the models known to answer only through the Responses API. */
+  responsesModels?: string;
   /** Its model for speech to text, where the provider has the endpoint for it. */
   speechModel?: string;
   /** Top-level request fields the provider rejects (removed before sending). */
@@ -80,6 +91,8 @@ export interface ModelProviderView {
     /** Last four characters of a stored key, for recognition only. */
     last4?: string;
     envName?: string;
+    /** The account of a provider the owner signed in to. */
+    account?: string;
   };
   enabled: boolean;
   createdAt: number;
@@ -89,6 +102,12 @@ export interface ModelProviderView {
   /** The provider configured in .env (OPENAI_API_KEY/OPENAI_BASE_URL): read-only in the UI. */
   builtIn: boolean;
 }
+
+/** How a sign-in at a provider is going (`GET /api/model-sign-in/:id`). */
+export type SignInStatus =
+  | { status: 'waiting' }
+  | { status: 'done'; providerId: string }
+  | { status: 'failed'; error: string };
 
 export interface ModelInfo {
   id: string;
@@ -106,6 +125,21 @@ const openaiList = {
 
 export const modelPresets: ModelPreset[] = [
   {
+    id: 'chatgpt',
+    name: 'ChatGPT',
+    description: 'Your own Plus or Pro plan. No API key.',
+    docsUrl:
+      'https://help.openai.com/en/articles/20001410-sign-in-with-chatgpt',
+    baseUrl: 'https://api.openai.com/v1',
+    signIn: 'only',
+    maxTokensKey: 'max_completion_tokens',
+    effortField: 'reasoning_effort',
+    responsesModels: '.',
+    // In OpenAI's own order, the one it recommends first.
+    starter: '.',
+    models: { path: '/models', shape: 'chatgpt', auth: 'bearer' },
+  },
+  {
     id: 'openai',
     name: 'OpenAI',
     description: 'GPT models from OpenAI.',
@@ -119,6 +153,7 @@ export const modelPresets: ModelPreset[] = [
     maxTokensKey: 'max_completion_tokens',
     effortField: 'reasoning_effort',
     speechModel: 'gpt-transcribe',
+    starter: '^gpt-\\d+(\\.\\d+)?(-sol)?$',
     models: openaiList,
   },
   {
@@ -133,6 +168,7 @@ export const modelPresets: ModelPreset[] = [
       label: 'Anthropic keys usually start with sk-ant-',
     },
     maxTokensKey: 'max_tokens',
+    starter: '^claude-sonnet-\\d+(-\\d{1,2})?$',
     // The native list endpoint wants x-api-key and a version header; it pages at 20 unless limit is set.
     models: {
       path: '/models?limit=1000',
@@ -158,6 +194,7 @@ export const modelPresets: ModelPreset[] = [
     keyHint: { prefix: ['AIza'], label: 'Gemini keys usually start with AIza' },
     maxTokensKey: 'max_tokens',
     effortField: 'reasoning_effort',
+    starter: '^gemini-[\\d.]+-flash$',
     models: { path: '/models', shape: 'gemini', auth: 'bearer' },
   },
   {
@@ -166,6 +203,9 @@ export const modelPresets: ModelPreset[] = [
     description: 'One key for hundreds of models from many labs.',
     docsUrl: 'https://openrouter.ai/docs/api-reference/overview',
     keysUrl: 'https://openrouter.ai/settings/keys',
+    signIn: 'or-key',
+    // It picks a fitting model for each message.
+    starter: '^openrouter/auto$',
     baseUrl: 'https://openrouter.ai/api/v1',
     keyHint: {
       prefix: ['sk-or-v1-'],
@@ -178,6 +218,19 @@ export const modelPresets: ModelPreset[] = [
     models: openaiList,
     // The model list is public, so the key is checked separately.
     keyCheckPath: '/key',
+  },
+  {
+    id: 'opencode',
+    name: 'OpenCode Zen',
+    description: 'GPT, Grok, Kimi, GLM and more, picked by the OpenCode team.',
+    docsUrl: 'https://opencode.ai/docs/zen/',
+    keysUrl: 'https://opencode.ai/auth',
+    baseUrl: 'https://opencode.ai/inference/openai/v1',
+    maxTokensKey: 'max_tokens',
+    responsesModels: '^(gpt|grok|muse)-',
+    starter: '^gpt-\\d+(\\.\\d+)?-sol$',
+    // Lists every model it has, also those that speak another API.
+    models: { path: '/models', shape: 'opencode', auth: 'bearer' },
   },
   {
     id: 'groq',
@@ -313,4 +366,16 @@ export const modelPresets: ModelPreset[] = [
 
 export function modelPreset(id: string): ModelPreset | undefined {
   return modelPresets.find((preset) => preset.id === id);
+}
+
+/** The model to begin with: the newest one of the kind the preset suggests, or the only one there is. */
+export function starterModel(
+  preset: ModelPreset | undefined,
+  models: ModelInfo[],
+): string | undefined {
+  const pattern = preset?.starter ? new RegExp(preset.starter) : undefined;
+  const fitting = models.filter(({ id }) => pattern?.test(id));
+  if (preset?.id !== 'chatgpt')
+    fitting.sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true }));
+  return fitting[0]?.id ?? (models.length === 1 ? models[0]!.id : undefined);
 }

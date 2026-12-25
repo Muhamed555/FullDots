@@ -1,6 +1,7 @@
 // Attaching files in the message box: the button, the picked files, and files dropped on the page.
 import { useEffect, useRef, useState } from 'react';
 import { FileText, Paperclip, X } from 'lucide-react';
+import { LoaderRing } from '../loader/Loader';
 import { formatBytes } from '../../shared/space-files';
 import type { ComposerAttachments, ComposerFile } from './useAttachments';
 import { useImageUrl } from './useImageUrl';
@@ -91,7 +92,7 @@ export function ComposerFileList({
       )}
       {uploading && (
         <p className="fd-composer-files-note" role="status">
-          Uploading…
+          <LoaderRing /> Uploading…
         </p>
       )}
       {error && (

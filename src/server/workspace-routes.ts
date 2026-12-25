@@ -115,6 +115,8 @@ function ownedConversation(platform: Platform, id: string) {
     return undefined;
   }
 }
+/** Chats of all Dots that come with their last line; reading more would slow the first load. */
+const PREVIEWS = 40;
 /** Conversations plus the activity facts the sidebar needs to order and tidy them. */
 async function conversationSummaries(
   platform: Platform,
@@ -149,12 +151,16 @@ async function conversationSummaries(
         };
       }),
   );
-  // Only the newest chat of each Dot shows its last line, so only that one is read.
+  // The newest chat of each Dot shows its last line, and so do the newest chats of all in Threads.
   const newest = new Map<string, ConversationSummary>();
   for (const chat of summaries)
     if ((chat.updatedAt ?? 0) > (newest.get(chat.dotId)?.updatedAt ?? 0))
       newest.set(chat.dotId, chat);
-  for (const chat of newest.values())
+  const listed = summaries
+    .filter((chat) => chat.updatedAt)
+    .sort((a, b) => b.updatedAt! - a.updatedAt!)
+    .slice(0, PREVIEWS);
+  for (const chat of new Set([...newest.values(), ...listed]))
     chat.preview = platform.runner.preview(chat.id, chat.updatedAt!);
   return summaries;
 }

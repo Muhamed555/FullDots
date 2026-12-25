@@ -2,7 +2,13 @@ import { Store } from './store.js';
 import type { Result, Memory, Task, TaskKind } from '../shared/types.js';
 import type { Claim } from './store.js';
 import { research, type Config } from './research.js';
+import { hasTimeLimit } from './limits.js';
 import { isDotBusy } from './turn-registry.js';
+
+/** Renewed while a run goes on, so a task is free again soon after a crash, however long it may run. */
+const LEASE_MS = 180_000;
+const RENEW_MS = 30_000;
+
 export class Runner {
   private timer?: ReturnType<typeof setInterval>;
   private active = new Map<string, AbortController>();
@@ -116,10 +122,9 @@ export class Runner {
     // task runs.
     try {
       while (this.active.size < concurrency) {
-        // The lease must outlive the run so a slow task is never claimed twice.
         const claim = this.store.claim(
           Date.now(),
-          (task) => this.timeoutFor(task.kind) + 90_000,
+          LEASE_MS,
           this.excludedTaskIds(),
         );
         if (!claim) break;
@@ -148,16 +153,25 @@ export class Runner {
         controller.abort(new Error('Run ownership check failed.'));
       }
     }, 100);
+    const renewal = setInterval(() => {
+      try {
+        this.store.renew(claim, Date.now() + LEASE_MS);
+      } catch {
+        // The database was busy; the lease outlives several missed renewals.
+      }
+    }, RENEW_MS);
     const timeoutMs = this.timeoutFor(claim.kind);
-    const timeout = setTimeout(
-      () =>
-        controller.abort(
-          new Error(
-            `Research exceeded the ${Math.round(timeoutMs / 1000)} second time limit.`,
-          ),
-        ),
-      timeoutMs,
-    );
+    const timeout = hasTimeLimit(timeoutMs)
+      ? setTimeout(
+          () =>
+            controller.abort(
+              new Error(
+                `Research exceeded the ${Math.round(timeoutMs / 1000)} second time limit.`,
+              ),
+            ),
+          timeoutMs,
+        )
+      : undefined;
     try {
       const settings = this.store.settings();
       const memories = settings.memoryAllowed ? this.store.memories() : [];
@@ -202,6 +216,7 @@ export class Runner {
       }
     } finally {
       clearInterval(ownershipCheck);
+      clearInterval(renewal);
       clearTimeout(timeout);
       this.active.delete(claim.id);
       this.activeDots.delete(claim.id);

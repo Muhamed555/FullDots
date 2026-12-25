@@ -282,7 +282,8 @@ export class Platform {
         maxTokens: Math.max(limits.agentMaxTokens, 4000),
         usage: (dotId, used) => this.recordUsage(dotId, used),
       }),
-      timeoutMs: Math.max(limits.agentTurnMs, 180_000),
+      // Nobody sees this wait, so it ends even when a Dot's turn has no limit.
+      timeoutMs: Math.min(Math.max(limits.agentTurnMs, 180_000), 600_000),
     };
     this.practice = new PracticeService({
       ...documents,

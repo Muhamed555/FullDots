@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ConversationSummary } from '../../shared/types';
 
 const KEY = 'fulldots.chats.seen';
@@ -28,6 +28,27 @@ export function unreadChats(
   );
 }
 
+/** The marks after the owner says a chat is read, or is to be read again. */
+export function withMarks(
+  seen: Seen,
+  chats: readonly ConversationSummary[],
+  ids: Iterable<string>,
+  read: boolean,
+): Seen {
+  const marked = new Set(ids);
+  return {
+    since: seen.since,
+    chats: {
+      ...seen.chats,
+      ...Object.fromEntries(
+        chats
+          .filter((chat) => marked.has(chat.id) && chat.updatedAt)
+          .map((chat) => [chat.id, chat.updatedAt! - (read ? 0 : 1)]),
+      ),
+    },
+  };
+}
+
 function readSeen(): Seen | undefined {
   try {
     const seen = JSON.parse(localStorage.getItem(KEY) ?? '') as Seen;
@@ -38,14 +59,25 @@ function readSeen(): Seen | undefined {
 }
 
 /**
- * The unread chats. `openId` is the chat on screen, which is read as it changes.
+ * The unread chats, and how to mark some by hand. `openId` is the chat on screen, which is read as it changes.
  * shortcut: kept per browser, move it to the server when a phone should know what a PC has read.
  */
 export function useUnread(
   chats: readonly ConversationSummary[] | undefined,
   openId: string | undefined,
-): ReadonlySet<string> {
+): {
+  unread: ReadonlySet<string>;
+  mark: (ids: Iterable<string>, read: boolean) => void;
+} {
   const [seen, setSeen] = useState(readSeen);
+  const keep = useCallback((next: Seen) => {
+    setSeen(next);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      // Without storage the marks last until the page is closed.
+    }
+  }, []);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const change = () => setVisible(!document.hidden);
@@ -65,7 +97,7 @@ export function useUnread(
     if (seen && (!openId || !openAt || current.chats[openId] === openAt))
       return;
     const known = new Set(chats.map((chat) => chat.id));
-    const next: Seen = {
+    keep({
       since: current.since,
       chats: Object.fromEntries(
         Object.entries({
@@ -73,14 +105,12 @@ export function useUnread(
           ...(openId && openAt ? { [openId]: openAt } : {}),
         }).filter(([id]) => known.has(id)),
       ),
-    };
-    setSeen(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // Without storage the marks last until the page is closed.
-    }
+    });
     // Only a first load and activity in the open chat change what was seen.
   }, [loaded, openId, openAt]);
-  return unreadChats(chats ?? [], seen);
+  return {
+    unread: unreadChats(chats ?? [], seen),
+    mark: (ids, read) =>
+      chats && seen && keep(withMarks(seen, chats, ids, read)),
+  };
 }

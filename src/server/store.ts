@@ -499,6 +499,14 @@ export class Store {
     const task = this.task(claim.id);
     return task?.status === 'running' && task.lease === claim.lease;
   }
+  /** Keeps a claim whose run is still going. */
+  renew(claim: Claim, leaseUntil: number) {
+    this.db
+      .prepare(
+        "UPDATE tasks SET leaseUntil=? WHERE id=? AND lease=? AND status='running'",
+      )
+      .run(leaseUntil, claim.id, claim.lease);
+  }
   finish(claim: Claim, result: Result, now = Date.now()): boolean {
     return this.transaction(() => {
       if (!this.owns(claim)) return false;

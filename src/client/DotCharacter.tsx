@@ -44,7 +44,7 @@ export function DotCharacter({
   /** Accessible name; omit for a decorative character. */
   label?: string;
   className?: string;
-  /** A large character stands on the ground and its eyes follow the pointer. */
+  /** A large character stands on the ground. */
   large?: boolean;
 }) {
   const id = 'pd' + useId().replace(/[^a-zA-Z0-9]/g, '');

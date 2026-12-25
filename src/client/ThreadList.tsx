@@ -13,6 +13,8 @@ import {
   Copy,
   Download,
   GitBranch,
+  MailOpen,
+  MessageSquareDot,
   Pencil,
   Plus,
   Trash2,
@@ -49,6 +51,7 @@ function ChatRow({
   onRename,
   onDelete,
   onExport,
+  onMark,
   onDeleted,
   nest,
   pulse = false,
@@ -67,6 +70,8 @@ function ChatRow({
   onDelete: () => Promise<boolean>;
   /** Writes the conversation to a file the owner keeps, or copies it. Resolves to whether it worked. */
   onExport: (action: ExportAction) => Promise<boolean>;
+  /** Marks it as read, or as unread. */
+  onMark?: (read: boolean) => void;
   /** The row is gone: let the list put keyboard focus somewhere sensible. */
   onDeleted: () => void;
   /** Teammates' chats nested under this one: how deep it sits, and its own nested chats. */
@@ -278,6 +283,20 @@ function ChatRow({
         className="sb-chat-more"
         onOpenChange={setMenuOpen}
         items={[
+          ...(onMark
+            ? [
+                {
+                  id: 'mark',
+                  label: unread ? 'Mark as read' : 'Mark as unread',
+                  icon: unread ? (
+                    <MailOpen size={14} aria-hidden />
+                  ) : (
+                    <MessageSquareDot size={14} aria-hidden />
+                  ),
+                  onSelect: () => onMark(unread),
+                },
+              ]
+            : []),
           {
             id: 'rename',
             label: 'Rename',
@@ -329,6 +348,7 @@ export function ThreadList({
   onRename,
   onDelete,
   onExport,
+  onMark,
 }: {
   /** The list's element id, for the toggle that shows it. */
   id?: string;
@@ -347,6 +367,8 @@ export function ThreadList({
   onDelete: (ids: string[]) => Promise<boolean>;
   /** Writes one conversation to a file the owner keeps, or copies it. Resolves to whether it worked. */
   onExport: (id: string, action: ExportAction) => Promise<boolean>;
+  /** Marks chats as read, or as unread. */
+  onMark?: (ids: Iterable<string>, read: boolean) => void;
 }) {
   const [clearing, setClearing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -419,6 +441,9 @@ export function ThreadList({
           onRename={(title) => onRename(chat.id, title)}
           onDelete={() => onDelete([chat.id])}
           onExport={(action) => onExport(chat.id, action)}
+          {...(onMark && chat.updatedAt && !chat.handedBy
+            ? { onMark: (read: boolean) => onMark([chat.id], read) }
+            : {})}
           onDeleted={refocus}
           nest={{
             depth,

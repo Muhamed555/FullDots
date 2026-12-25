@@ -33,7 +33,7 @@ The check runs when you save the Dot, and again on every connection and every re
 
 A host you listed may point at a private address. A metadata address stays refused even when listed.
 
-The request stops at the same time limit as a built-in turn (`AGENT_TURN_TIMEOUT`, then `AGENT_TURN_GRACE`). A response larger than 4 MB is stopped. That is the same default cap as a computer response.
+The request has no time limit unless you set one for all turns (`AGENT_TURN_TIMEOUT`, then `AGENT_TURN_GRACE`). A response larger than 4 MB is stopped. That is the same default cap as a computer response.
 
 ## What is not included
 

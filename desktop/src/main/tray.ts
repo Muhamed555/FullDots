@@ -22,7 +22,7 @@ export interface TrayActions {
 export function createTray(
   actions: TrayActions,
   version: string,
-): Tray | undefined {
+): { tray: Tray; refresh: () => void } | undefined {
   if (process.platform === 'darwin') return undefined;
   const icon = nativeImage.createFromDataURL(tray16);
   icon.addRepresentation({ scaleFactor: 2, dataURL: tray32 });
@@ -74,5 +74,6 @@ export function createTray(
   tray.setToolTip('FullDots');
   tray.on('click', actions.open);
   build();
-  return tray;
+  // The page can change the same choices (Settings → App and updates).
+  return { tray, refresh: build };
 }

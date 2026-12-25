@@ -38,7 +38,10 @@ export type PaletteAction =
   | { type: 'approvals' }
   | { type: 'mission' }
   | { type: 'scheduled' }
-  | { type: 'open'; page: 'library' | 'usage' | 'store' }
+  | {
+      type: 'open';
+      page: 'library' | 'usage' | 'store' | 'threads' | 'schedule';
+    }
   | { type: 'pause-dot'; dotId: string }
   | { type: 'resume-dot'; dotId: string };
 
@@ -293,6 +296,14 @@ export function buildActions(context: ActionContext): PaletteItem[] {
     action('mission', 'Open Mission control', 'mission', { type: 'mission' }),
     action('scheduled', 'Open Flows: schedules and triggers', 'scheduled', {
       type: 'scheduled',
+    }),
+    action('threads', 'Open Threads: every chat', 'chat', {
+      type: 'open',
+      page: 'threads',
+    }),
+    action('schedule', 'Open Schedule: the week', 'scheduled', {
+      type: 'open',
+      page: 'schedule',
     }),
     action('library', 'Open Library', 'page', {
       type: 'open',

@@ -4,6 +4,10 @@ import { useOpenTabs } from './chat-tabs/useOpenTabs';
 import { DotModel, type SaveDot } from './dot-panel/DotModel';
 import { DotPanel } from './dot-panel/DotPanel';
 import { useUnread } from './sidebar/useUnread';
+import { CatchUp } from './threads/CatchUp';
+import { ThreadsPage } from './threads/ThreadsPage';
+import { nextUnread, waitingThreads } from './threads/thread-model';
+import { SchedulePage } from './schedule/SchedulePage';
 import { PageView, type ColumnView } from './pages/Page';
 import { FlowsPage } from './flows/FlowsPage';
 import { LibraryColumn, LibraryPage } from './library/LibraryPage';
@@ -38,7 +42,9 @@ import type {
   WorkspaceState,
 } from '../shared/types';
 import { api, ApiError, authHeaders, setToken } from './api';
+import { ConnectStart } from './start/ConnectStart';
 import { ChatWelcome } from './ChatWelcome';
+import { Loader } from './loader/Loader';
 import { Mascot } from './Mascot';
 import {
   applyCaptureResult,
@@ -86,9 +92,11 @@ function describeFailure(error: unknown, fallback: string) {
 }
 
 const VIEW_TITLES: Record<Exclude<NavView, 'chat'>, string> = {
+  threads: 'Threads',
   inbox: 'Inbox',
   mission: 'Mission control',
   tasks: 'Flows',
+  schedule: 'Schedule',
   library: 'Library',
   space: 'Pages',
   usage: 'Usage',
@@ -374,15 +382,28 @@ export function App() {
     (item) => item.id === selectedThread && item.dotId === dot?.id,
   );
   const configured = !!workspace && workspace.setup.missing.length === 0;
-  const unread = useUnread(
+  const { unread, mark } = useUnread(
     savedWorkspace?.conversations,
     view === 'chat' ? selectedThread : undefined,
+  );
+  // Going through the new replies, until there are none or the owner stops.
+  const [catching, setCatching] = useState(false);
+  const upNext = nextUnread(
+    workspace?.conversations ?? [],
+    unread,
+    selectedThread,
   );
   const [openTabs, closeTab] = useOpenTabs(thread?.id);
   const saveDot: SaveDot = (patch) => mutate(`/dots/${dot!.id}`, 'PUT', patch);
   const chooseDot = (next: Dot) => {
     setSelectedDot(next.id);
-    setSelectedThread(latestChat(workspace?.conversations ?? [], next.id)?.id);
+    const own = (workspace?.conversations ?? []).filter(
+      (chat) => chat.dotId === next.id,
+    );
+    // A new reply first, wherever it is; then the chat used last.
+    setSelectedThread(
+      (nextUnread(own, unread, selectedThread) ?? latestChat(own, next.id))?.id,
+    );
     setView('chat');
     setMobile(false);
   };
@@ -413,16 +434,16 @@ export function App() {
       setError(e instanceof Error ? e.message : 'Could not copy the chat.');
     }
   };
-  const startShortcut = useRef<() => void>(undefined);
-  startShortcut.current = () => {
-    if (dot && !dialog) startNewChat();
-  };
+  /** With Alt, by the key's place on the keyboard. */
+  const shortcuts = useRef<Record<string, (() => void) | undefined>>({});
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.code !== 'KeyN' || !event.altKey) return;
+      if (!event.altKey) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const run = shortcuts.current[event.code];
+      if (!run) return;
       event.preventDefault();
-      startShortcut.current?.();
+      run();
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
@@ -439,6 +460,19 @@ export function App() {
     setSelectedThread(id);
     setView('chat');
     setMobile(false);
+  };
+  const catchUp = () => {
+    if (!upNext) return;
+    setCatching(true);
+    selectThread(upNext.id);
+  };
+  shortcuts.current = {
+    KeyN: () => {
+      if (dot && !dialog) startNewChat();
+    },
+    KeyU: () => {
+      if (!dialog) catchUp();
+    },
   };
   const openComputer = (dotId = dot!.id, threadId = thread?.id) => {
     setSelectedDot(dotId);
@@ -523,22 +557,30 @@ export function App() {
     }
     await refresh();
   };
-  const newConversation = async (text: string) => {
-    if (!dot || !configured || busy) return;
+  const newConversation = async (
+    text: string,
+    target = dot,
+    files = newChatFiles.files,
+  ) => {
+    if (!target || !dot || !configured || busy) return;
     setBusy(true);
     setError('');
     try {
       const next = await api<Conversation>('/conversations', 'POST', {
-        dotId: dot.id,
+        dotId: target.id,
         ...(text.trim() ? { title: deriveTitle(text) } : {}),
       });
       // The files go to the new chat's message box, and are sent from there with the text.
-      keepFiles(next.id, newChatFiles.files);
+      keepFiles(next.id, files);
       await refresh();
+      setSelectedDot(target.id);
       setSelectedThread(next.id);
       setPendingPrompts((current) => new Map(current).set(next.id, text));
-      setPrompt('');
-      newChatFiles.set([]);
+      // What waits in the other message box is not part of a chat started elsewhere.
+      if (files === newChatFiles.files) {
+        setPrompt('');
+        newChatFiles.set([]);
+      }
       setView('chat');
       setMobile(false);
     } catch (e) {
@@ -594,9 +636,8 @@ export function App() {
     );
   if (!state || !workspace || !dot)
     return (
-      <main className="unlock">
-        <Mascot hero state="working" />
-        <h1>Finding your dots…</h1>
+      <main className="unlock is-loading">
+        <Loader />
         {error && (
           <>
             <p className="chat-error">{error}</p>
@@ -674,6 +715,8 @@ export function App() {
         }}
         onOpenPalette={palette.show}
         unread={unread}
+        onMark={mark}
+        onCatchUp={catchUp}
         onDotInfo={() => {
           setSide('dot');
           setMobile(false);
@@ -827,6 +870,18 @@ export function App() {
           hidden={view !== 'chat'}
         >
           <div className="chat-column">
+            {catching && (
+              <CatchUp
+                {...(upNext ? { next: upNext } : {})}
+                left={unread.size}
+                dot={
+                  workspace.dots.find((item) => item.id === upNext?.dotId) ??
+                  dot
+                }
+                onNext={catchUp}
+                onEnd={() => setCatching(false)}
+              />
+            )}
             {thread && configured ? (
               <SchedulesContext.Provider value={schedulesOf(thread.id)}>
                 <Chat
@@ -861,30 +916,31 @@ export function App() {
                   }
                 />
               </SchedulesContext.Provider>
+            ) : !configured ? (
+              <div className="new-conversation">
+                {view === 'chat' && (
+                  <ConnectStart
+                    dot={dot}
+                    onReady={refresh}
+                    onSettings={() =>
+                      setDialog({ type: 'settings', tab: 'models' })
+                    }
+                  />
+                )}
+              </div>
             ) : (
               <div className="new-conversation">
-                <ChatWelcome
-                  dotName={dot.name}
-                  configured={configured}
-                  onSettings={() =>
-                    setDialog({ type: 'settings', tab: 'models' })
-                  }
-                />
+                <ChatWelcome dotName={dot.name} />
                 <Composer
                   mode="new"
                   textareaRef={composer}
                   label="Start a conversation"
-                  placeholder={
-                    configured
-                      ? `Message ${dot.name}…`
-                      : 'Your first conversation starts after setup.'
-                  }
+                  placeholder={`Message ${dot.name}…`}
                   value={prompt}
                   onChange={setPrompt}
                   onSubmit={(text) => void newConversation(text)}
                   attachments={newChatFiles}
-                  canSubmit={configured && !busy}
-                  disabled={!configured}
+                  canSubmit={!busy}
                   submitLabel="Start conversation"
                   note="Text and calls, one continuing conversation"
                 />
@@ -927,6 +983,31 @@ export function App() {
             />
           )}
         </div>
+        <PageView shown={view === 'threads'}>
+          <ThreadsPage
+            dots={workspace.dots}
+            dot={dot}
+            chats={workspace.conversations}
+            waiting={waitingThreads(inbox)}
+            unread={unread}
+            configured={configured}
+            onOpen={selectThread}
+            onMark={mark}
+            onCatchUp={catchUp}
+            onStart={(target, text) => newConversation(text, target, [])}
+          />
+        </PageView>
+        <PageView shown={view === 'schedule'}>
+          <SchedulePage
+            state={state}
+            workspace={workspace}
+            {...(inbox ? { reminders: inbox.reminders } : {})}
+            mutate={mutate}
+            onOpenThread={selectThread}
+            onOpenInbox={() => setView('inbox')}
+            onFlows={() => setView('tasks')}
+          />
+        </PageView>
         <PageView shown={view === 'inbox'}>
           <InboxPage
             inbox={inbox}

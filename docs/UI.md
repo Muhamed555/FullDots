@@ -48,13 +48,20 @@ PDF, Word and other formats are not read. For a larger text file, put it in a [S
 
 ## In the sidebar
 
-- **Dots.** Each is a line as in a messenger: its face, its name with the time of its last chat, and under it what was said last. While it works, the line says what it is doing right now (**Working**, its computer step such as **Searching the web** or **Opening website**, **Needs you**, **Paused**). A blue mark means a reply you have not seen; **unread** above the list shows only those. What you have seen is remembered in each browser. An amber count marks a Dot with approvals, hand-offs or questions waiting for you; amber always means "waiting for you", on the Inbox badge too.
+- **Dots.** Each is a line as in a messenger: its face, its name with the time of its last chat, and under it what was said last. While it works, the line says what it is doing right now (**Working**, its computer step such as **Searching the web** or **Opening website**, **Needs you**, **Paused**). A blue mark means a reply you have not seen, with a number when there is more than one; those Dots are at the top, under **New**, and a click opens the new reply. **Unread** above the list shows only those. A chat's or a Dot's **…** menu marks it as read, a chat's also as unread, and the two ticks mark all as read. What you have seen is remembered in each browser. An amber count marks a Dot with approvals, hand-offs or questions waiting for you; amber always means "waiting for you", on the Inbox badge too.
 - **Each Dot's chats** sit behind the arrow beside it, closed until you open them; the sidebar remembers which you opened. **New chat with …** comes first, then the chats newest first with the time of their last activity, the latest eight and **Show more** for the rest. A teammate's chat also sits under the chat that handed the work over, and a pulse marks chats with work running. A chat's **…** menu renames, deletes or exports it: **Export as Markdown**, **Copy as Markdown** or **Export as JSON**. An export names each tool a Dot used and leaves out what the tool returned.
+- **Catching up.** The double arrow beside **Unread**, or **Alt+U**, opens the newest reply you have not seen. A pill over the chat says which Dot is next and how many are left; press it or **Alt+U** again until you are all caught up.
+- **Finding and hiding.** The box above the list finds Dots by name and chats by title; its last line searches inside messages and pages. **Hide from the list** in a Dot's **…** menu puts it under **Hidden** at the bottom. It comes back to the top when it has a new reply.
 - **Starting a chat.** **New chat** starts one with the open Dot, as do **+** beside the tabs and **Alt+N**. The arrow beside **New chat** starts one with any Dot, or makes a new Dot or team. **Continue in a copy of this chat**, under the arrow beside the tabs, starts a new chat with everything said so far.
-- **The rail** on the left has every place, always in the same spot: Search everywhere (Ctrl+K), Chats, Inbox, Mission control, Flows, Library, Usage and Memories, then Store and Settings at the bottom. Rest on an icon to read its name.
+- **The rail** on the left has the places: Search everywhere (Ctrl+K), Chats, Threads, Inbox, Mission control, Flows, Schedule, Library, Usage and Memories, then Help, Store and Settings at the bottom. Rest on an icon to read its name. **More** lists all of them; its pins take a place off the rail or put it back, and places a low window has no room for are there too. Chats always stays.
 - **The column** beside the rail follows the page: your Dots and teams next to a chat, Spaces next to the Library, sections next to Settings and the Store. The last icon of the rail closes it, and FullDots remembers that; the choices then stand on the page itself. On a phone the menu button opens all places by name.
 - **The computer** is a page of its own. The computer icon in the strip along the top opens it for the Dot you are chatting with, and starts the computer if the Dot may use one; the same button goes back to the chat. FullDots never opens it by itself: when a Dot uses its computer, the steps show in the chat with a button to look at it.
 - **Beside the chat** stand a file or page you opened from it, or everything about the Dot. The computer is never there.
+
+## Threads and Schedule
+
+- **Threads** has every chat with every Dot: **Needs you** first, then **New replies**, **Working now**, and the rest by day, each with its Dot and, for the newest 40, what was said last. The line at the top starts a chat with the Dot you choose there.
+- **Schedule** shows one week, Monday to Sunday. Days gone by show the runs FullDots still lists (the newest 12 of each task) and how the last one ended; days to come are worked out from each schedule, so a run can still move when its task is changed or paused. Something that runs many times a day is one line with a count. Choose a line for its details, or a reminder for the Inbox. Change schedules in **Flows**.
 
 ## Pages
 
@@ -78,9 +85,19 @@ The desktop app shows the same pages: it opens the same client that a browser do
 - **What counts.** At least three chats, on more than one day, that share the words that matter. Text pasted below the request is left out. Chats that a task began and copies of a chat do not count.
 - **Languages.** It knows the filler words of English, German, French, Spanish, Portuguese, Italian, Dutch, Arabic, Chinese and Japanese, and works without spaces between words. In other languages, a common word can put requests together that have little to do with each other.
 
+## Settings
+
+Settings has three groups. **You:** General, Appearance, Notifications, Keyboard and Voice. **Your Dots:** Models, Computers, Channels and Private names. **FullDots:** App and updates (only in FullDots Desktop), Data, Import and About. The field at the top of the column finds a page by what is on it.
+
+Appearance, Notifications and Keyboard are saved per browser and take effect at once. General is saved on the server with **Save**.
+
+- **Appearance** has the theme, an accent colour, calm motion, and the text size and width of chats. Amber is not a choice: it always means that something waits for you. These are data attributes on `<html>` that `src/client/look.css` reads; `src/client/look.ts` lists the choices.
+- **Notifications** turns each kind on or off. What you turn off still waits in the Inbox.
+- **Keyboard** chooses whether Enter or Ctrl+Enter sends a message, and lists the shortcuts.
+
 ## Themes
 
-FullDots is dark by default. **Settings → General → Appearance** switches it to Light, or to System to follow the operating system. The choice is saved per browser (`fulldots-theme` in `localStorage`) and is applied before the first paint, so a dark screen never flashes light.
+FullDots is dark by default. **Settings → Appearance** switches it to Light, or to System to follow the operating system. The choice is saved per browser (`fulldots-theme` in `localStorage`) and is applied before the first paint, so a dark screen never flashes light.
 
 All colour lives in `src/client/tokens.css` as custom properties. `:root` holds the light palette and `[data-theme='dark']` on `<html>` overrides the same names; components only ever read the names. `src/client/theme.ts` resolves and applies the theme, and `tests/theme.test.ts` keeps the two palettes in step and checks text contrast against WCAG AA. Before the app loads, `src/client/public/theme-init.js` applies the saved theme from the `<head>` of `src/client/index.html`. It is a separate file because the server's Content-Security-Policy blocks inline scripts, and the same test checks that it resolves the theme exactly as `theme.ts` does.
 
