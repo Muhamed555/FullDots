@@ -36,7 +36,7 @@ AI coworkers with their own roles, tools and computers. They run on your machine
 
 <br />
 
-![Scout, a research Dot, answers a question and the table it saved opens beside the chat](docs/screenshots/chat.png)
+![Scout, a research Dot, answers a question and the table it saved opens beside the chat](docs/screenshots/chat-with-file.png)
 
 <sub>You ask once. Scout searches, saves a table, says which option it would take and why, and the file opens beside the chat. All screenshots use an example workspace.</sub>
 
@@ -65,7 +65,7 @@ Version 2.6.0 is a new way around FullDots. It feels like a messenger, and every
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/dot-look.png" alt="The panel About Scout beside the chat, with colour, penguin and gear" /></td>
+<td width="50%"><img src="docs/screenshots/about-dot.png" alt="The panel About Scout beside the chat, with colour, penguin and gear" /></td>
 <td width="50%"><img src="docs/screenshots/live-page.png" alt="An HTML dashboard with a chart and a slider running inside FullDots" /></td>
 </tr>
 <tr>
@@ -82,7 +82,7 @@ Version 2.6.0 is a new way around FullDots. It feels like a messenger, and every
 </tr>
 <tr>
 <td><img src="docs/screenshots/library.png" alt="The Library with pages and files of every Space" /></td>
-<td><img src="docs/screenshots/spaces.png" alt="A Word document open in a Space" /></td>
+<td><img src="docs/screenshots/word-document.png" alt="A Word document open in a Space" /></td>
 </tr>
 <tr>
 <td><sub><b>Library.</b> Everything you and your Dots made, from every Space, in one place.</sub></td>
@@ -140,7 +140,7 @@ Dots are what you make them. These five come up in most setups.
 
 Choose each Dot's colour, species (Emperor, Adélie, Rockhopper, Macaroni or Chick) and gear (headphones, glasses, beanie, scarf or bow tie) in its settings. Three pulsing dots mean it is thinking, hopping dots mean it is writing, focused eyes mean it is using a tool, an amber badge means it needs you, and confetti means it is done. The brand notes list every state: [docs/brand](docs/brand/README.md#the-dot).
 
-![Mission control: five penguin Dots, each with its state, queue and token use](docs/screenshots/mission-control.png)
+![Mission control: five penguin Dots, each with its state, queue and token use](docs/screenshots/mission-control-dots.png)
 
 <sub><b>Mission control.</b> Who is working, who is waiting on you, and what each Dot has used today.</sub>
 
@@ -173,13 +173,13 @@ FullDots has one look, shared by the app and its website, and it opens in the da
 - **Mission control at a glance.** Each Dot sits in its own band at the top of its card, with a coloured status pill, its queue and today's tokens.
 - **Your choice of theme.** Dark by default; **Settings → General → Appearance** switches to Light or to System. Both themes meet WCAG AA contrast for text, and a test keeps them in step.
 
-![The same Scout chat in the Light theme, with the saved table beside it](docs/screenshots/chat-light.png)
+![The same Scout chat in the Light theme, with the saved table beside it](docs/screenshots/chat-with-file-light.png)
 
 <sub>The chat at the top of this page, in the Light theme. Everything else on this page is shown in Dark, the default.</sub>
 
 ## Connect your tools
 
-![The Store with connectors for Notion, Linear, Atlassian, Asana, Intercom and Monday](docs/screenshots/connectors.png)
+![The Store with connectors for Notion, Linear, Atlassian, Asana, Intercom and Monday](docs/screenshots/store.png)
 
 <sub><b>The Store.</b> Connect Notion, Linear, Atlassian, Sentry, Stripe and more over MCP, signed in with your browser. Skills, prompts and ready-made Dots and teams are here too.</sub>
 
