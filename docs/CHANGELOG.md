@@ -2,7 +2,26 @@
 
 All notable changes to FullDots are listed here. The project follows [Semantic Versioning](https://semver.org), and releases before 1.0 may have changed without notice.
 
-## Unreleased
+## 2.7.0 (2026-12-25)
+
+Watch a Dot at its computer without leaving the chat, on a computer page that is worth opening.
+
+### Upgrading from 2.6
+
+Nothing to set. On a server, pull `v2.7.0`, then run `npm ci` (from source), or rebuild or pull the images. The Dot computer images have not changed.
+
+### Added
+
+- **A small live window beside the chat.** While a Dot, or a teammate it handed work to, uses a browser, its screen shows on the right with the address and the current step. It goes away when the work is done. When the Dot needs you, it says why and offers **Take over**. Close it if you do not want it; **View live** in the chat brings it back. In a narrow window, on a phone, or beside another pane, it is a slim strip above the chat. It only watches: it never starts a computer, and it stays away for web searches, files and commands.
+
+### Changed
+
+- **The computer page is new.** The screen stands in one frame, with the address above it and who is in control below it. **Activity**, **Files**, **Terminal** and **Keys** are always beside it, not folded under **More tools**.
+- **Files** is a list of folders and files. Open one, change it and save it, or make a new one. A new file does not take the name of a listed one by accident, and a file too long to load whole cannot be saved over.
+- **Terminal** keeps your commands and their output, and Enter runs a command.
+- **Activity** is a timeline that joins repeated steps into one line.
+- A computer that is off shows what the Dot may use on it before you start it.
+- Labels no longer lie over the page on the live screen.
 
 ### Fixed
 

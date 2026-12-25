@@ -26,7 +26,7 @@ The app is laid out as three surfaces: a frame, the rail of places that sits dir
 - **Park this.** The bookmark icon in the chat header parks a chat you want to come back to. The Dot writes three short lines from what is in the chat: where you stopped, the next small step and what is still open. You can leave at once; they are ready when you return, at the top of the chat. **Edit** changes them, **Continue** sends the next step as a message, and **Done** removes the bookmark. Mission control lists every parked chat and since when. Parking makes one model call, without tools, on the end of the chat, and only when you press the button. If the model cannot be reached or the Dot is paused, you write the lines yourself. The lines are a summary by a model, so look at them before you rely on them.
 - **Work band.** Where a Dot handed work to teammates, one lane per teammate shows its state, step, latest lines, time and tokens, live. Lanes fold into result chips when the work comes back; the teammates' results show as cards, and the lead's answer says what it was built from. See [TEAMS.md](TEAMS.md#watching-teammates-work).
 - **Owner cards.** Approvals and computer takeovers show as cards where the Dot asked. See [APPROVALS.md](APPROVALS.md).
-- **Computer activity.** A turn's computer and connector steps fold into one compact block before the reply; the live screen is on the computer page. See [COMPUTERS.md](COMPUTERS.md).
+- **Computer activity.** A turn's computer and connector steps fold into one compact block before the reply. While the screen is used, a small live window shows it beside the chat; the computer page has the full view. See [COMPUTERS.md](COMPUTERS.md).
 
 ## Attached files
 
@@ -56,7 +56,7 @@ PDF, Word and other formats are not read. For a larger text file, put it in a [S
 - **The rail** on the left has the places: Search everywhere (Ctrl+K), Chats, Threads, Inbox, Mission control, Flows, Schedule, Library, Usage and Memories, then Help, Store and Settings at the bottom. Rest on an icon to read its name. **More** lists all of them; its pins take a place off the rail or put it back, and places a low window has no room for are there too. Chats always stays.
 - **The column** beside the rail follows the page: your Dots and teams next to a chat, Spaces next to the Library, sections next to Settings and the Store. The last icon of the rail closes it, and FullDots remembers that; the choices then stand on the page itself. On a phone the menu button opens all places by name.
 - **The computer** is a page of its own. The computer icon in the strip along the top opens it for the Dot you are chatting with, and starts the computer if the Dot may use one; the same button goes back to the chat. FullDots never opens it by itself: when a Dot uses its computer, the steps show in the chat with a button to look at it.
-- **Beside the chat** stand a file or page you opened from it, or everything about the Dot. The computer is never there.
+- **Beside the chat** stand a file or page you opened from it, or everything about the Dot. The computer page is never there, only the small live window while a Dot uses its screen.
 
 ## Threads and Schedule
 
