@@ -84,6 +84,8 @@ import {
 import { useReceipts } from './receipt/useReceipts';
 import { StopEverything } from './lanes/StopEverything';
 import { isOwnAgentError } from './lanes/lane-model';
+import { LiveComputer } from './live-computer/LiveComputer';
+import { laneWork, screenWork } from './live-computer/live-work';
 // These tools draw no UI of their own, so their arguments are not inspected.
 const anyArguments = z.looseObject({});
 /** The code CopilotKit reports when a conversation could not be loaded. */
@@ -614,6 +616,15 @@ export function Chat({
   const activity = running
     ? turnActivity(agent.messages)
     : { kind: 'thinking' as const };
+  // The small window of a screen: this turn's own, else a teammate's.
+  const [hiddenScreen, setHiddenScreen] = useState<string>();
+  const shownLane = useRef<string>(undefined);
+  const teammateScreen = laneWork(lanes.value.lanes, shownLane.current);
+  shownLane.current = teammateScreen?.key;
+  const screen =
+    (working
+      ? screenWork(agent.messages, room.runningDotId ?? dot.id)
+      : undefined) ?? teammateScreen;
   const workingName = (!running && room.runningName) || dot.name;
   const importSource = agent.messages
     .map((message) => importedFrom(message.id))
@@ -660,7 +671,7 @@ export function Chat({
     onError: setError,
     focusBox: () => actions.composerRef.current?.focus(),
   });
-  return (
+  const chat = (
     <div
       className="live-chat"
       style={{ '--chat-tint': dotPalette(dot).dark } as CSSProperties}
@@ -824,7 +835,13 @@ export function Chat({
               allMessages={agent.messages}
               running={running}
               dotName={dot.name}
-              onViewComputer={onComputer && (() => onComputer())}
+              onViewComputer={
+                onComputer &&
+                (() =>
+                  screen && screen.key === hiddenScreen
+                    ? setHiddenScreen(undefined)
+                    : onComputer())
+              }
               onOpenItem={onOpenItem}
               onTakeOver={
                 onComputer
@@ -960,6 +977,32 @@ export function Chat({
               : 'Text is ready. Voice needs separate server configuration.'
         }
       />
+    </div>
+  );
+  // A page's own chat has no computer page to open, and no room for a window.
+  if (!onComputer) return chat;
+  return (
+    <div className="chat-with-screen">
+      {chat}
+      {shown && (
+        <LiveComputer
+          work={screen}
+          dots={dots ?? [dot]}
+          hidden={hiddenScreen}
+          onHide={setHiddenScreen}
+          onOpen={(work) => onComputer(work.dotId, work.threadId)}
+          onTakeOver={(work) =>
+            void takeOverHere({
+              dotId: work.dotId,
+              open: () => onComputer(work.dotId, work.threadId),
+            }).catch((e) =>
+              setError(
+                e instanceof Error ? e.message : 'Could not take control.',
+              ),
+            )
+          }
+        />
+      )}
     </div>
   );
 }

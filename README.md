@@ -13,7 +13,7 @@
 
 AI coworkers with their own roles, tools and computers. They run on your machine, use any model, and ask before anything risky.
 
-[![Version 2.6.0](https://img.shields.io/badge/version-2.6.0-4f46e5.svg)](docs/CHANGELOG.md)
+[![Version 2.7.0](https://img.shields.io/badge/version-2.7.0-4f46e5.svg)](docs/CHANGELOG.md)
 [![CI](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml/badge.svg)](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933.svg)
@@ -58,6 +58,17 @@ Each **Dot** is a coworker with a role, a model, the tools you grant it and, if 
 
 > [!NOTE]
 > FullDots is built for a single owner: there are no user accounts or shared workspaces. It started as a fork of [CopilotKit OpenDots](https://github.com/CopilotKit/OpenDots); see [FullDots and OpenDots](#fulldots-and-opendots).
+
+## What's new in 2.7
+
+**Watch your Dot at its computer.** While it browses, its live screen stands beside the chat, and goes away when the work is done. Open the computer page for the full screen, with its activity, files and terminal beside it.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/live-window.png" alt="A chat with Scout and, at its right, a small live window of the browser Scout is using" /></td>
+<td width="50%"><img src="docs/screenshots/computer-page.png" alt="Scout's computer page: the live browser in its frame, with the list of what was done beside it" /></td>
+</tr>
+</table>
 
 ## What's new in 2.6
 
