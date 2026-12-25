@@ -72,7 +72,8 @@ describe('virtual env provider', () => {
     ['https://openrouter.ai/api/v1', 'openrouter'],
     ['https://api.openai.com/v1', 'openai'],
     ['https://llm.example.test/v1', 'custom'],
-    ['http://localhost:1234/v1', 'custom'],
+    ['http://localhost:1234/v1', 'lmstudio'],
+    ['http://localhost:8000/v1', 'custom'],
   ])('infers the preset of %s as %s', (baseUrl, presetId) => {
     const { registry } = setup({ env: { baseUrl } });
     const [env] = registry.list();
@@ -387,7 +388,7 @@ describe('providerFetch and adapterFor', () => {
   it('streams a chat turn through the OpenAI adapter with key, headers and max tokens', async () => {
     const { registry, fake } = setup({ provider: { keys: [ENV_KEY] } });
     const resolved = registry.resolve({});
-    const adapter = registry.adapterFor(resolved, 0);
+    const adapter = registry.adapterFor(resolved);
     const stream = chat({
       adapter,
       threadId: 'provider-stream-contract',
@@ -422,7 +423,7 @@ describe('providerFetch and adapterFor', () => {
       model: 'llama3.2',
     });
     const stream = chat({
-      adapter: registry.adapterFor(resolved, 0),
+      adapter: registry.adapterFor(resolved),
       threadId: 'keyless-provider-contract',
       messages: [{ role: 'user', content: 'hi' }],
       modelOptions: { [resolved.maxTokensKey]: 50 },

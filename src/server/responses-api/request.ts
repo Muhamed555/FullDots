@@ -128,5 +128,7 @@ export function toResponsesRequest(chat: ChatRequest, reasoning: Reasoning) {
     stream: chat.stream,
     // By default OpenAI keeps every response for later use. FullDots has the chat itself.
     store: false,
+    // Without its own copy, it has to be asked for (see reasoning.ts).
+    include: ['reasoning.encrypted_content'],
   };
 }

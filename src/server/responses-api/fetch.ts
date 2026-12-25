@@ -32,11 +32,16 @@ export function withResponsesApi(
     url.pathname = url.pathname.replace(CHAT_PATH, '/responses');
     const headers = new Headers(init.headers);
     headers.delete('content-length');
-    const response = await base(url.href, {
-      ...init,
-      headers,
-      body: JSON.stringify(toResponsesRequest(chat, reasoning)),
-    });
+    const send = (request: object) =>
+      base(url.href, { ...init, headers, body: JSON.stringify(request) });
+    const request = toResponsesRequest(chat, reasoning);
+    let response = await send(request);
+    // A model that does not reason has nothing to give back, and some refuse to be asked.
+    if (
+      response.status === 400 &&
+      /encrypted.?content/i.test(await response.clone().text())
+    )
+      response = await send({ ...request, include: undefined });
     if (!response.ok || !response.body) return response;
     return chat.stream
       ? new Response(toCompletionStream(response.body, reasoning), {
