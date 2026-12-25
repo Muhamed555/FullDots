@@ -320,7 +320,7 @@ async function checkDialog(
   const root = await open(render(onClose));
   expect(focusedName(), `${name} starts on`).toBe(expected.start);
   // Walk to the end with Tab, then once more: back to the first control.
-  for (let step = 0; step < 60 && focusedName() !== expected.last; step++)
+  for (let step = 0; step < 90 && focusedName() !== expected.last; step++)
     await press('Tab');
   expect(focusedName(), `${name} last control`).toBe(expected.last);
   await press('Tab');

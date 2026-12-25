@@ -1064,8 +1064,7 @@
   .sb.open {
     transition: none;
   }
-  .sb .sb-twisty svg,
-  .sb-app-logo {
+  .sb .sb-twisty svg {
     transition: none;
   }
 }

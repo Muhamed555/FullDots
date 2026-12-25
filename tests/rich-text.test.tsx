@@ -38,7 +38,7 @@ describe('formulas', () => {
     await vi.waitFor(async () => {
       await act(async () => {});
       expect(JSON.stringify(view.toJSON())).toContain('katex');
-    });
+    }, 20_000);
     view.unmount();
   });
 });

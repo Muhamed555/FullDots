@@ -37,7 +37,6 @@ export const requestApprovalInput = z
       ),
   })
   .strict();
-export type RequestApprovalInput = z.infer<typeof requestApprovalInput>;
 
 export const requestHandoffInput = z
   .object({
@@ -51,7 +50,6 @@ export const requestHandoffInput = z
       ),
   })
   .strict();
-export type RequestHandoffInput = z.infer<typeof requestHandoffInput>;
 
 /** What the placeholder executors return; the gate answers these tools before they run. */
 const HANDLED_BY_GATE = {

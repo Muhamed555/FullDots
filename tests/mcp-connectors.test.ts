@@ -25,7 +25,6 @@ import {
 import { ConnectorOAuthService } from '../src/server/connector-oauth.js';
 import { ConnectorStore } from '../src/server/connector-store.js';
 import {
-  assertNoCollisions,
   mcpPrompt,
   mcpToolInfo,
   mcpToolName,
@@ -394,23 +393,11 @@ it('refuses a second connector whose tool names collide with a connected one', a
   expect(registry.toolsCached(second.id)).toEqual([]);
   const tools = mcpToolsForDot(registry, store, ctx());
   expect(tools.length).toBe(4);
-  expect(() =>
-    assertNoCollisions(tools.map((tool) => ({ toolName: tool.name }))),
-  ).not.toThrow();
+  expect(new Set(tools.map(({ name }) => name)).size).toBe(4);
   expect(transport).toHaveBeenCalledTimes(2);
   // A distinct sanitized name is fine.
   const third = add('other');
   expect((await registry.status(third.id)).state).toBe('connected');
-});
-
-it('assertNoCollisions throws on a duplicate name', () => {
-  expect(() =>
-    assertNoCollisions([
-      { toolName: 'a' },
-      { toolName: 'b' },
-      { toolName: 'a' },
-    ]),
-  ).toThrow('Tool name collision: a');
 });
 
 it('does not call the transport factory for stdio when stdio is off', async () => {

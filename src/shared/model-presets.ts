@@ -71,12 +71,6 @@ export interface ModelPreset {
   extraFields?: { id: 'anthropicWorkspaceId'; label: string; header: string }[];
 }
 
-/** The model a Dot uses: a plain model id plus the provider that serves it (null = default). */
-export interface ModelRef {
-  providerId: string | null;
-  model: string;
-}
-
 export type ModelProviderKeyKind = 'stored' | 'env' | 'none';
 
 /** What the API returns about a provider. The key itself never leaves the server. */

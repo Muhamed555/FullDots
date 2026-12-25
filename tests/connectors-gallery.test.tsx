@@ -284,6 +284,9 @@ describe('ConnectorGallery', () => {
       filterPresets(connectorPresets, 'postgres').map((p) => p.id),
     ).toEqual(expect.arrayContaining(['supabase', 'neon']));
     expect(filterPresets(connectorPresets, 'zzzz')).toEqual([]);
+    expect(
+      filterPresets(connectorPresets, 'files google').map((p) => p.id),
+    ).toEqual(['google-drive']);
     const html = renderGallery(mine, true, { initialQuery: 'supabase' });
     expect(html).toContain('data-preset="supabase"');
     expect(html).not.toContain('data-preset="notion"');
