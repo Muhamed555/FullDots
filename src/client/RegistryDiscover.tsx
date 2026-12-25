@@ -163,7 +163,7 @@ export function RegistryCard({
   );
 }
 
-/** Settings > Connectors > Discover: search the public MCP registry. Read-only; nothing is installed. */
+/** Store > Connectors > Discover: search the public MCP registry. Read-only; nothing is installed. */
 export function RegistryDiscover({
   enabled,
   allowStdio = false,

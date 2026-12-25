@@ -284,61 +284,63 @@ export function Composer({
         </>
       ) : (
         <>
-          {sourceLink && sourceOpen && (
-            <div className="source-input">
-              <Link2 size={15} />
-              <input
-                aria-label="Source page URL"
-                type="url"
-                value={source}
-                onChange={(event) => setSource(event.target.value)}
-                placeholder="https://example.com/page"
-              />
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Remove source"
-                onClick={() => {
-                  setSourceOpen(false);
-                  setSource('');
-                }}
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
-          {files}
           <div className="chat-compose-row">
-            {attach}
-            {sourceLink && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Add source page link"
-                aria-expanded={sourceOpen}
-                onClick={() => setSourceOpen(!sourceOpen)}
-              >
-                <Link2 size={19} />
-              </button>
+            {sourceLink && sourceOpen && (
+              <div className="source-input">
+                <Link2 size={15} />
+                <input
+                  aria-label="Source page URL"
+                  type="url"
+                  value={source}
+                  onChange={(event) => setSource(event.target.value)}
+                  placeholder="https://example.com/page"
+                />
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Remove source"
+                  onClick={() => {
+                    setSourceOpen(false);
+                    setSource('');
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
             )}
+            {files}
             {textarea}
-            {running && (
-              <button
-                type="button"
-                className="send-button fd-composer-stop"
-                aria-label="Stop response"
-                onClick={onStop}
-              >
-                <Square size={16} />
-              </button>
-            )}
-            {/* While a turn runs, Send only shows when the parent can take a message. */}
-            {(!running || ready) && send}
+            <div className="chat-compose-bar">
+              {attach}
+              {sourceLink && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Add source page link"
+                  title="Add a source page link"
+                  aria-expanded={sourceOpen}
+                  onClick={() => setSourceOpen(!sourceOpen)}
+                >
+                  <Link2 size={18} />
+                </button>
+              )}
+              {meta}
+              {running && (
+                <button
+                  type="button"
+                  className="send-button fd-composer-stop"
+                  aria-label="Stop response"
+                  title="Stop response"
+                  onClick={onStop}
+                >
+                  <Square size={13} fill="currentColor" />
+                </button>
+              )}
+              {/* While a turn runs, Send only shows when the parent can take a message. */}
+              {(!running || ready) && send}
+            </div>
           </div>
-          <div className="chat-compose-note">
-            {note && <span>{note}</span>}
-            {meta}
-          </div>
+          {note && <div className="chat-compose-note">{note}</div>}
         </>
       )}
     </form>

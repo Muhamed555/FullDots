@@ -1156,6 +1156,27 @@ describe('Model picker', () => {
     expect(html).toContain('Default · OpenRouter · deepseek/x');
   });
 
+  it('can list only the chosen provider, with the others behind a button', () => {
+    const show = (chosenOnly: boolean) =>
+      renderToStaticMarkup(
+        <ModelPicker
+          value={{ providerId: null, model: '' }}
+          onChange={noop}
+          defaultLabel="Groq · maker/tiny-model"
+          initialData={{ ...data, defaultProviderId: 'p-groq' }}
+          initialOpen
+          short
+          chosenOnly={chosenOnly}
+        />,
+      );
+    const groups = (html: string) => html.split('class="mp-group"').length - 1;
+    const html = show(true);
+    expect(html).toContain('<span class="mp-trigger-text">Groq · tiny-model');
+    expect(groups(html)).toBe(1);
+    expect(html).toMatch(/Show \d other provider/);
+    expect(groups(show(false))).toBe(data.providers.length);
+  });
+
   it('warns about a chosen provider that no longer exists', () => {
     const html = renderToStaticMarkup(
       <ModelPicker
@@ -1282,9 +1303,9 @@ describe('Settings and Dot dialogs', () => {
       />,
     );
 
-  it('adds a Models tab between General and Connectors', () => {
+  it('adds a Models tab between General and Channels', () => {
     const html = render({ type: 'settings', tab: 'general' });
-    const order = ['General', 'Models', 'Connectors', 'About'].map((label) =>
+    const order = ['General', 'Models', 'Channels', 'About'].map((label) =>
       html.indexOf(`</svg>${label}</button>`),
     );
     expect(order.every((index) => index > 0)).toBe(true);

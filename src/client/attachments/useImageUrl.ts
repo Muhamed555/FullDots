@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { authHeaders } from '../api';
 
-/** A stored file's bytes. The request carries the owner token, which a plain address could not. */
-export async function fetchAttachment(
-  id: string,
-  signal?: AbortSignal,
-): Promise<Blob> {
-  const response = await fetch(`/api/attachments/${id}/content`, {
+const attachmentPath = (id: string) => `/attachments/${id}/content`;
+
+/** A stored file's bytes. */
+export const fetchAttachment = (id: string) => fetchFile(attachmentPath(id));
+
+/** The bytes at an API path. The request carries the owner token, which a plain address could not. */
+async function fetchFile(path: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await fetch(`/api${path}`, {
     headers: authHeaders(),
     signal,
   });
@@ -22,15 +24,18 @@ export async function fetchAttachment(
 /** An address for showing an image, from its bytes when the page has them; released afterwards. */
 export function useImageUrl({
   id,
+  path = id && attachmentPath(id),
   data,
 }: {
   id?: string;
+  /** An API path, for a picture that is not an attachment. */
+  path?: string;
   data?: Uint8Array<ArrayBuffer>;
 }): { url?: string; failed: boolean } {
   const [url, setUrl] = useState<string>();
   const [failed, setFailed] = useState(false);
   // Uploading gives a picked file its id; its picture stays the same.
-  const source = data ? undefined : id;
+  const source = data ? undefined : path;
   useEffect(() => {
     const controller = new AbortController();
     let made: string | undefined;
@@ -38,7 +43,7 @@ export function useImageUrl({
     const open = data
       ? Promise.resolve(new Blob([data]))
       : source
-        ? fetchAttachment(source, controller.signal)
+        ? fetchFile(source, controller.signal)
         : undefined;
     open
       ?.then((blob) => {

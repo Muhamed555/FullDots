@@ -1,3 +1,4 @@
+import { momentText, turnMoments } from './chat-moments';
 import { Fragment, type ReactNode } from 'react';
 import { PhoneOff } from 'lucide-react';
 import type { AssistantMessage, Message } from '@ag-ui/core';
@@ -8,13 +9,21 @@ import { ComputerActivity } from './ComputerActivity';
 import { ApprovalCard, type DecideApproval } from './ApprovalCard';
 import { FileCard, PageCard } from './FileCard';
 import { Markdown } from './Markdown';
+import { TurnSteps } from './thinking/TurnSteps';
+import { PictureGallery } from './pictures/PictureGallery';
+import { turnActivity } from './turn-activity';
 import { AssumptionCard } from './assumptions/useAssumptions';
 import { FirstTryCard } from './first-try/FirstTryCard';
 import { ScheduleProposalCard } from './schedule/ScheduleProposalCard';
 import { ReceiptList } from './receipt/ReceiptList';
 import type { ChatReceipts } from './receipt/useReceipts';
 import { describeComputerSteps } from './ComputerToolCard';
-import { buildTranscriptItems, toolResults, type PaneItem } from './chat-turns';
+import {
+  buildTranscriptItems,
+  inOrder,
+  toolResults,
+  type PaneItem,
+} from './chat-turns';
 import { AddressedLine, AuthoredBubble } from './room/AuthorBubble';
 import { EarlierAttempts } from './message-actions/EarlierAttempts';
 import { foldRetries } from './message-actions/retries';
@@ -57,15 +66,21 @@ function Bubble({
   content,
   messageId,
   actions,
+  state = '',
 }: {
   role: string;
   content: string;
   messageId?: string;
+  /** The reply being written, or the finished one at the end of the chat. */
+  state?: 'is-streaming' | 'is-latest' | '';
   /** The message actions toolbar, shown on hover or keyboard focus. */
   actions?: ReactNode;
 }) {
   return (
-    <div className={`chat-bubble ${role}`} data-message-id={messageId}>
+    <div
+      className={`chat-bubble ${role} ${state}`.trimEnd()}
+      data-message-id={messageId}
+    >
       {role === 'user' ? (
         <OwnerMessage content={content} />
       ) : (
@@ -96,6 +111,7 @@ export function ChatTranscript({
   onTry,
   group,
   bubbleActions,
+  times,
 }: {
   messages: Message[];
   calls: CallReceipt[];
@@ -127,8 +143,11 @@ export function ChatTranscript({
   };
   /** The actions toolbar of each text bubble (pin, retry, branch, edit, copy). */
   bubbleActions?: (bubble: BubbleInfo) => ReactNode;
+  /** When the message that began each turn was sent, by message id. */
+  times?: ReadonlyMap<string, number>;
 }) {
-  const results = toolResults(allMessages ?? messages);
+  const all = allMessages ?? messages;
+  const results = toolResults(all);
   // A retried message's earlier answers fold under it; nothing is dropped.
   const folded = foldRetries(messages);
   const items = buildTranscriptItems(folded.messages, calls, results, receipts);
@@ -137,6 +156,11 @@ export function ChatTranscript({
     (item) =>
       item.kind === 'event' || (item.kind === 'bubble' && item.role === 'user'),
   );
+  const lastReply = items.findLastIndex(
+    (item) => item.kind === 'bubble' && item.role === 'assistant',
+  );
+  const lastSteps = items.findLastIndex((item) => item.kind === 'steps');
+  const typing = running && turnActivity(all).kind === 'typing';
   // The reply that follows a "Delegated work" turn is built from those results.
   const builtFrom = new Map<number, string>();
   let delivered: string | undefined;
@@ -150,156 +174,180 @@ export function ChatTranscript({
       delivered = undefined;
     }
   });
-  return (
-    <>
-      {items.map((item, index) => {
-        switch (item.kind) {
-          case 'receipt':
-            return <Receipt key={item.key} call={item.call} />;
-          case 'bubble': {
-            const earlier = folded.earlier.get(item.messageId);
-            const author =
-              item.role === 'assistant'
-                ? group?.authorOf(item.messageId)
-                : undefined;
-            const to = item.to ? group?.dot(item.to) : undefined;
-            if (to && item.repeat)
-              return <AddressedLine key={item.key} to={to} repeat />;
-            const bubble = (
-              <Bubble
-                role={item.role}
-                content={item.content}
-                messageId={item.messageId}
-                actions={bubbleActions?.(item)}
-              />
-            );
-            return (
-              <Fragment key={item.key}>
-                {to && !author && <AddressedLine to={to} />}
-                {author ? (
-                  <AuthoredBubble author={author}>{bubble}</AuthoredBubble>
-                ) : (
-                  bubble
-                )}
-                {builtFrom.has(index) && (
-                  <BuiltFrom refId={builtFrom.get(index)!} />
-                )}
-                {earlier && (
-                  <EarlierAttempts count={earlier.length}>
-                    {earlier.map((attempt) => (
-                      <ChatTranscript
-                        key={attempt[0].id}
-                        messages={attempt}
-                        calls={[]}
-                        receipts={receipts}
-                        allMessages={allMessages ?? messages}
-                        dotName={dotName}
-                        renderTools={renderTools}
-                        approvals={approvals}
-                        bubbleActions={bubbleActions}
-                        group={group}
-                      />
-                    ))}
-                  </EarlierAttempts>
-                )}
-              </Fragment>
-            );
-          }
-          case 'event': {
-            const line = (
-              <div
-                key={item.key}
-                className="chat-event"
-                data-source={item.source}
-              >
-                <span className="chat-event-label">
-                  {TURN_SOURCE_LABELS[item.source]}
-                </span>
-                <OwnerMessage content={item.content} />
-              </div>
-            );
-            // Teammates' results show as their cards, when the lanes know them.
-            return item.source === 'delegation' && item.ref ? (
-              <DelegatedWork key={item.key} refId={item.ref} fallback={line} />
-            ) : (
-              line
-            );
-          }
-          case 'band':
-            return (
-              <BandItem key={item.key} calls={item.calls} results={results} />
-            );
-          case 'tools':
-            return (
-              <Fragment key={item.key}>{renderTools?.(item.message)}</Fragment>
-            );
-          case 'file':
-            return (
-              <FileCard key={item.key} file={item.file} onOpen={onOpenItem} />
-            );
-          case 'page':
-            return (
-              <PageCard key={item.key} page={item.page} onOpen={onOpenItem} />
-            );
-          case 'done':
-            return <ReceiptList key={item.key} receipt={item.receipt} />;
-          case 'assumptions':
-            return (
-              <AssumptionCard
-                key={item.key}
-                items={item.assumptions}
-                dotName={dotName}
-              />
-            );
-          case 'schedule':
-            return (
-              <ScheduleProposalCard key={item.key} proposal={item.proposal} />
-            );
-          case 'try':
-            return onTry && !running ? (
-              <FirstTryCard
-                key={item.key}
-                topic={item.topic}
-                onAnswer={onTry}
-              />
-            ) : null;
-          case 'approval':
-            return (
-              <ApprovalCard
-                key={item.key}
-                result={item.result}
-                approval={
-                  item.result.status === 'pending_approval'
-                    ? approvals?.get(item.result.approvalId)
-                    : undefined
-                }
-                onDecide={onDecide}
-                onViewComputer={onViewComputer}
-                onTakeOver={onTakeOver}
-              />
-            );
-          case 'activity': {
-            const live = running && index === lastActivity && index > lastUser;
-            return (
-              <ComputerActivity
-                key={item.key}
-                steps={describeComputerSteps(
-                  item.calls.map((call) => ({
-                    id: call.id,
-                    name: call.function.name,
-                    arguments: call.function.arguments,
-                  })),
-                  results,
-                  live,
-                )}
-                live={live}
-                dotName={dotName}
-                onViewLive={onViewComputer}
-              />
-            );
-          }
-        }
-      })}
-    </>
+  const moments = turnMoments(
+    items.map((item) =>
+      item.kind === 'event' || (item.kind === 'bubble' && item.role === 'user')
+        ? times?.get(item.key.replace(/:text$/, ''))
+        : undefined,
+    ),
   );
+  const draw = (item: (typeof items)[number], index: number): ReactNode => {
+    switch (item.kind) {
+      case 'receipt':
+        return <Receipt key={item.key} call={item.call} />;
+      case 'bubble': {
+        const earlier = folded.earlier.get(item.messageId);
+        const author =
+          item.role === 'assistant'
+            ? group?.authorOf(item.messageId)
+            : undefined;
+        const to = item.to ? group?.dot(item.to) : undefined;
+        if (to && item.repeat)
+          return <AddressedLine key={item.key} to={to} repeat />;
+        const state =
+          index !== lastReply || index < lastUser
+            ? ''
+            : typing
+              ? 'is-streaming'
+              : running
+                ? ''
+                : 'is-latest';
+        const bubble = (
+          <Bubble
+            state={state}
+            role={item.role}
+            content={item.content}
+            messageId={item.messageId}
+            actions={
+              state === 'is-streaming' ? undefined : bubbleActions?.(item)
+            }
+          />
+        );
+        return (
+          <Fragment key={item.key}>
+            {to && !author && <AddressedLine to={to} />}
+            {author ? (
+              <AuthoredBubble author={author}>{bubble}</AuthoredBubble>
+            ) : (
+              bubble
+            )}
+            {builtFrom.has(index) && (
+              <BuiltFrom refId={builtFrom.get(index)!} />
+            )}
+            {earlier && (
+              <EarlierAttempts count={earlier.length}>
+                {earlier.map((attempt) => (
+                  <ChatTranscript
+                    key={attempt[0].id}
+                    messages={attempt}
+                    calls={[]}
+                    receipts={receipts}
+                    allMessages={allMessages ?? messages}
+                    dotName={dotName}
+                    renderTools={renderTools}
+                    approvals={approvals}
+                    bubbleActions={bubbleActions}
+                    group={group}
+                  />
+                ))}
+              </EarlierAttempts>
+            )}
+          </Fragment>
+        );
+      }
+      case 'event': {
+        const line = (
+          <div key={item.key} className="chat-event" data-source={item.source}>
+            <span className="chat-event-label">
+              {TURN_SOURCE_LABELS[item.source]}
+            </span>
+            <OwnerMessage content={item.content} />
+          </div>
+        );
+        // Teammates' results show as their cards, when the lanes know them.
+        return item.source === 'delegation' && item.ref ? (
+          <DelegatedWork key={item.key} refId={item.ref} fallback={line} />
+        ) : (
+          line
+        );
+      }
+      case 'steps':
+        return (
+          <TurnSteps
+            key={item.key}
+            steps={inOrder(item.steps, all)}
+            results={results}
+            live={running && !typing && index === lastSteps && index > lastUser}
+          />
+        );
+      case 'pictures':
+        return item.pictures?.length || (running && !item.done) ? (
+          <PictureGallery key={item.key} pictures={item.pictures} />
+        ) : null;
+      case 'band':
+        return <BandItem key={item.key} calls={item.calls} results={results} />;
+      case 'tools':
+        return (
+          <Fragment key={item.key}>{renderTools?.(item.message)}</Fragment>
+        );
+      case 'file':
+        return <FileCard key={item.key} file={item.file} onOpen={onOpenItem} />;
+      case 'page':
+        return <PageCard key={item.key} page={item.page} onOpen={onOpenItem} />;
+      case 'done':
+        return <ReceiptList key={item.key} receipt={item.receipt} />;
+      case 'assumptions':
+        return (
+          <AssumptionCard
+            key={item.key}
+            items={item.assumptions}
+            dotName={dotName}
+          />
+        );
+      case 'schedule':
+        return <ScheduleProposalCard key={item.key} proposal={item.proposal} />;
+      case 'try':
+        return onTry && !running ? (
+          <FirstTryCard key={item.key} topic={item.topic} onAnswer={onTry} />
+        ) : null;
+      case 'approval':
+        return (
+          <ApprovalCard
+            key={item.key}
+            result={item.result}
+            approval={
+              item.result.status === 'pending_approval'
+                ? approvals?.get(item.result.approvalId)
+                : undefined
+            }
+            onDecide={onDecide}
+            onViewComputer={onViewComputer}
+            onTakeOver={onTakeOver}
+          />
+        );
+      case 'activity': {
+        const live = running && index === lastActivity && index > lastUser;
+        return (
+          <ComputerActivity
+            key={item.key}
+            steps={describeComputerSteps(
+              item.calls.map((call) => ({
+                id: call.id,
+                name: call.function.name,
+                arguments: call.function.arguments,
+              })),
+              results,
+              live,
+            )}
+            live={live}
+            dotName={dotName}
+            onViewLive={onViewComputer}
+          />
+        );
+      }
+    }
+  };
+  return items.map((item, index) => (
+    <Fragment key={item.key}>
+      {moments[index] !== undefined && (
+        <time
+          className="chat-moment"
+          dateTime={new Date(moments[index]).toISOString()}
+        >
+          {momentText(moments[index])}
+        </time>
+      )}
+      {draw(item, index)}
+    </Fragment>
+  ));
 }

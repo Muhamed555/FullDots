@@ -25,6 +25,12 @@ import {
 import type { FileKind } from '../shared/space-files';
 import type { Receipt } from '../shared/receipt';
 import { ASK_FOR_TRY } from '../shared/first-try';
+import { pageReviewTool } from '../shared/page-review';
+import {
+  PICTURE_ID,
+  SEARCH_IMAGES,
+  type FoundPicture,
+} from '../shared/pictures';
 import {
   parseProposal,
   PROPOSE_SCHEDULE,
@@ -82,6 +88,34 @@ export function parseAssumptions(
         reason: reason as string,
       }));
     return items.length ? items : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Calls that are no step in the list: they have a block, a card or a form of their own. */
+const isStep = (name: string) =>
+  !isActivityTool(name) &&
+  !isLaneTool(name) &&
+  !['request_approval', 'request_handoff', pageReviewTool.name].includes(name);
+
+/** The pictures in a `search_images` result, or undefined (including for an error). */
+export function parsePictures(
+  raw: string | undefined,
+): FoundPicture[] | undefined {
+  try {
+    const { pictures } = JSON.parse(raw ?? '') as { pictures?: unknown };
+    if (!Array.isArray(pictures)) return undefined;
+    return (pictures as Record<string, unknown>[]).flatMap(
+      ({ id, title, url }) =>
+        typeof id === 'string' &&
+        PICTURE_ID.test(id) &&
+        typeof title === 'string' &&
+        typeof url === 'string' &&
+        /^https?:\/\//.test(url)
+          ? [{ id, title, url }]
+          : [],
+    );
   } catch {
     return undefined;
   }
@@ -169,6 +203,8 @@ const FILE_KINDS: readonly string[] = [
   'json',
   'image',
   'pdf',
+  'word',
+  'sheet',
   'download',
 ];
 
@@ -263,6 +299,8 @@ export function turnSource(message: Message): TurnSource | undefined {
   return TURN_SOURCES.find((known) => known === metadata.source);
 }
 
+export type TurnStep = { id: string; thought: string } | { call: ToolCall };
+
 export type TranscriptItem =
   | {
       kind: 'bubble';
@@ -283,6 +321,10 @@ export type TranscriptItem =
       /** What started the turn: the delegation whose result it delivers, the approval, ... */
       ref?: string;
     }
+  /** How a turn was worked out, in one block where it began: thoughts and tool calls in order. */
+  | { kind: 'steps'; key: string; steps: TurnStep[] }
+  /** Pictures a Dot found on the web; undefined while it searches, and when it failed. */
+  | { kind: 'pictures'; key: string; pictures?: FoundPicture[]; done: boolean }
   | { kind: 'activity'; key: string; calls: ToolCall[] }
   | { kind: 'tools'; key: string; message: AssistantMessage }
   /** A turn's hand-offs to teammates (delegate_to_dot, check_delegation): the work band. */
@@ -346,6 +388,12 @@ function assistantItems(
           key: `activity:${call.id}`,
           calls: [call],
         });
+    } else if (isStep(call.function.name)) {
+      actions.push({
+        kind: 'steps',
+        key: `steps:${call.id}`,
+        steps: [{ call }],
+      });
     } else if (last?.kind === 'tools') {
       last.message.toolCalls?.push(call);
     } else {
@@ -367,6 +415,13 @@ function assistantItems(
       });
     const file = parseSavedFile(results.get(call.id));
     if (file) actions.push({ kind: 'file', key: `file:${call.id}`, file });
+    if (call.function.name === SEARCH_IMAGES)
+      actions.push({
+        kind: 'pictures',
+        key: `pictures:${call.id}`,
+        pictures: parsePictures(results.get(call.id)),
+        done: results.has(call.id),
+      });
     const page = parseSavedPage(call.function.name, results.get(call.id));
     if (page) actions.push({ kind: 'page', key: `page:${call.id}`, page });
     const assumptions = parseAssumptions(
@@ -471,8 +526,10 @@ export function buildTranscriptItems(
   // final reply included.
   const below: TranscriptItem[] = [];
   let openTry: TranscriptItem | undefined;
+  let steps: Extract<TranscriptItem, { kind: 'steps' }> | undefined;
   messages.forEach((message, index) => {
     if (message.role === 'user') {
+      steps = undefined;
       items.push(...below.splice(0));
       // Whatever the owner wrote is the answer.
       openTry = undefined;
@@ -481,7 +538,15 @@ export function buildTranscriptItems(
       message.role === 'assistant'
         ? assistantItems(message, final.has(index), results)
         : typeof message.content === 'string' && message.content.trim()
-          ? [textItem(message, message.content)]
+          ? [
+              message.role === 'reasoning'
+                ? {
+                    kind: 'steps',
+                    key: `steps:${message.id}`,
+                    steps: [{ id: message.id, thought: message.content }],
+                  }
+                : textItem(message, message.content),
+            ]
           : [];
     for (const item of incoming) {
       if (item.kind === 'assumptions' || item.kind === 'schedule') {
@@ -490,6 +555,12 @@ export function buildTranscriptItems(
       }
       if (item.kind === 'try') {
         openTry = item;
+        continue;
+      }
+      // One block a turn, so thinking between actions does not split the activity block.
+      if (item.kind === 'steps') {
+        if (steps) steps.steps.push(...item.steps);
+        else items.push((steps = item));
         continue;
       }
       const last = items.at(-1);
@@ -533,6 +604,25 @@ export function toolResults(messages: Message[]): Map<string, string> {
   return results;
 }
 
+/**
+ * Steps in the order they happened. One message can hold every tool call of a turn, so a call counts from
+ * its result; one without a result is still running.
+ */
+export function inOrder(
+  steps: readonly TurnStep[],
+  messages: readonly Message[],
+): TurnStep[] {
+  const places = new Map(
+    messages.map((message, index) => [
+      message.role === 'tool' ? message.toolCallId : message.id,
+      index,
+    ]),
+  );
+  const place = (step: TurnStep) =>
+    places.get('call' in step ? step.call.id : step.id) ?? messages.length;
+  return [...steps].sort((a, b) => place(a) - place(b));
+}
+
 /** Approval ids of every `pending_approval` tool result, in conversation order. */
 export function approvalIds(results: ReadonlyMap<string, string>): string[] {
   const ids: string[] = [];
@@ -553,40 +643,4 @@ export function handoffIds(results: ReadonlyMap<string, string>): string[] {
       ids.push(asked.handoffId);
   }
   return ids;
-}
-
-export function computerCallIds(messages: Message[]): Set<string> {
-  const ids = new Set<string>();
-  for (const message of messages)
-    if (message.role === 'assistant')
-      for (const call of message.toolCalls ?? [])
-        if (isComputerTool(call.function.name)) ids.add(call.id);
-  return ids;
-}
-
-/**
- * Decides when the computer side panel opens by itself: once per turn, the
- * first time a computer call appears that was not already in the conversation
- * when the turn began. Calls loaded with old history never trigger it.
- */
-export class ComputerAutoOpen {
-  private baseline: Set<string> | null = null;
-  private opened = false;
-  beginTurn(messages: Message[]) {
-    this.baseline = computerCallIds(messages);
-    this.opened = false;
-  }
-  endTurn() {
-    this.baseline = null;
-  }
-  /** True exactly once per turn, when a new computer call shows up. */
-  shouldOpen(messages: Message[]): boolean {
-    if (!this.baseline || this.opened) return false;
-    for (const id of computerCallIds(messages))
-      if (!this.baseline.has(id)) {
-        this.opened = true;
-        return true;
-      }
-    return false;
-  }
 }

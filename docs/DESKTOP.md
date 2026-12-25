@@ -71,15 +71,15 @@ To reach FullDots from other devices, run the [server](SETUP.md) instead.
 
 These work in the desktop app as they do on a server.
 
-- **Dot computers** need Docker. Open the computer panel (the screen icon in the title strip, or
-  it opens by itself when a Dot first uses its computer) and follow the guided setup: it checks
+- **Dot computers** need Docker. Open the computer page (the screen icon in the title strip)
+  and follow the guided setup: it checks
   Docker, builds the images and starts the service. The first build downloads a few gigabytes and
   takes several minutes. The setup files are kept in your data folder, and building never sends
   your data to Docker, only those files. See [Dot computers](COMPUTERS.md).
 - **The page reader**, which lets Dots open the pages they find, starts with the app. It drives a
   browser you already have (Edge or Chrome), so nothing extra is downloaded. Without one of those
   installed, search still works and **Settings → General** shows the page reader as off.
-- **Connectors** are added in **Settings → Connectors**. A connector's sign-in opens in your own
+- **Connectors** are added in **Store → Connectors**. A connector's sign-in opens in your own
   browser and returns to the app by itself.
 
 If you also run FullDots from a checkout on the same computer, run only one computer service at a

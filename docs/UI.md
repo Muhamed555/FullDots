@@ -4,15 +4,19 @@ A short map of the parts of the chat that are not plain messages. Colours come f
 
 ## The window
 
-The app is laid out as three surfaces: a frame, the rail of Dots that sits directly on it, and one rounded panel that holds the page. Cards sit on the panel. It is the same in a browser and in [FullDots Desktop](DESKTOP.md); the layout lives in `src/client/shell.css`.
+The app is laid out as three surfaces: a frame, the rail of places that sits directly on it, and one rounded panel that holds the page. Cards sit on the panel. It is the same in a browser and in [FullDots Desktop](DESKTOP.md); the layout lives in `src/client/shell.css`.
 
-- **The rail.** Your Dots as a slim column of faces, with the other places as icons below. The panel icon at its top opens the full sidebar, and FullDots remembers which you prefer.
-- **The strip along the top.** A pill in the middle says where you are. On the right are two icons: pause all Dots, and the computer panel. On the start screen the strip is empty.
+- **The rail** has every place in FullDots as an icon. The column beside it lists your Dots; close it and only the rail is left.
+- **The strip along the top.** In a chat it holds the Dot, the chats you opened as tabs, **+** for a new one and an arrow that lists all its chats. A tab stays until you close it with ✕ or the middle mouse button; the chat itself stays in the list. Tabs are remembered in each browser. On other pages a pill says where you are. On the right: pause all Dots, the provider and model of the Dot, and its computer. The model list shows the provider you chose in Settings → Models, and the one the Dot uses if that is another; a button shows the rest.
+- **About a Dot.** Click the Dot in the strip, or its row in the sidebar when it is already open, and everything about it opens on the right: its look, name and instructions, its model, notes, memory, what it may do and when it asks. A change is saved at once; what needs more room opens the full form at the right place.
 - **The start screen.** A new chat is one line of text and the message box. Until a model is connected, the line says so and **Open Settings** goes to Settings → Models.
 - **Phones** keep the top bar and the drawer behind the menu button.
 
 ## In a chat
 
+- **Messages.** Yours are in the colour of the Dot, its replies are cards. A line with the date and time stands above the first message, after a quiet hour and on a new day. Chats from other apps have no times.
+- **Steps.** While a Dot works, its steps show in order above the reply: what it thinks, when the model shares that, and each tool it uses, with a check or what went wrong. The list folds when the reply starts; click it to open it again. Work on the computer keeps its own block.
+- **Pictures.** Ask a Dot to show you pictures and up to three appear in the chat. Click one to see them all, with the arrow keys to move and a link to the page each is on. See [picture search](SETUP.md#picture-search) for where they come from. A picture address a model writes itself is still not loaded.
 - **Group chat.** Several Dots can answer in one chat; each reply carries its Dot's character and colour, and `@Name` addresses one Dot. See [TEAMS.md](TEAMS.md#group-chats).
 - **Attached files.** The paperclip in the message box attaches images and text files; you can also paste them or drop them anywhere on the page. They are uploaded when you send, and wait with your draft until then. Pictures show in the chat (choose one to enlarge it) and a text file downloads from there. See [Attached files](#attached-files) for limits and what the model gets.
 - **Writing while a Dot works.** You do not have to wait: write your message and send it. It shows above the message box as **Queued** and goes out when the turn ends; several queued messages go together as one. **Send now** ends the running turn and sends that message at once. What the turn already did stays in the conversation, so the Dot knows it and does not start over. **Edit** puts the text back in the message box and **Remove** drops it. A queue waits while an approval waits for you, after a turn that failed, and after you press Stop. It keeps through a reload, and when you open another chat it waits there and is sent when you come back. Files cannot be queued; send them when the reply is finished.
@@ -22,7 +26,7 @@ The app is laid out as three surfaces: a frame, the rail of Dots that sits direc
 - **Park this.** The bookmark icon in the chat header parks a chat you want to come back to. The Dot writes three short lines from what is in the chat: where you stopped, the next small step and what is still open. You can leave at once; they are ready when you return, at the top of the chat. **Edit** changes them, **Continue** sends the next step as a message, and **Done** removes the bookmark. Mission control lists every parked chat and since when. Parking makes one model call, without tools, on the end of the chat, and only when you press the button. If the model cannot be reached or the Dot is paused, you write the lines yourself. The lines are a summary by a model, so look at them before you rely on them.
 - **Work band.** Where a Dot handed work to teammates, one lane per teammate shows its state, step, latest lines, time and tokens, live. Lanes fold into result chips when the work comes back; the teammates' results show as cards, and the lead's answer says what it was built from. See [TEAMS.md](TEAMS.md#watching-teammates-work).
 - **Owner cards.** Approvals and computer takeovers show as cards where the Dot asked. See [APPROVALS.md](APPROVALS.md).
-- **Computer activity.** A turn's computer and connector steps fold into one compact block before the reply; the live screen is in the side panel. See [COMPUTERS.md](COMPUTERS.md).
+- **Computer activity.** A turn's computer and connector steps fold into one compact block before the reply; the live screen is on the computer page. See [COMPUTERS.md](COMPUTERS.md).
 
 ## Attached files
 
@@ -44,14 +48,29 @@ PDF, Word and other formats are not read. For a larger text file, put it in a [S
 
 ## In the sidebar
 
-- **Dots, and only Dots.** Under each name: what the Dot is doing right now (**Working**, its computer step such as **Searching the web** or **Opening website**, **Needs you**, **Paused**), or its role while it is idle. An amber count marks a Dot with approvals, hand-offs or questions waiting for you; amber always means "waiting for you", on the Inbox badge too.
+- **Dots.** Each is a line as in a messenger: its face, its name with the time of its last chat, and under it what was said last. While it works, the line says what it is doing right now (**Working**, its computer step such as **Searching the web** or **Opening website**, **Needs you**, **Paused**). A blue mark means a reply you have not seen; **unread** above the list shows only those. What you have seen is remembered in each browser. An amber count marks a Dot with approvals, hand-offs or questions waiting for you; amber always means "waiting for you", on the Inbox badge too.
 - **Each Dot's chats** sit behind the arrow beside it, closed until you open them; the sidebar remembers which you opened. **New chat with …** comes first, then the chats newest first with the time of their last activity, the latest eight and **Show more** for the rest. A teammate's chat also sits under the chat that handed the work over, and a pulse marks chats with work running. A chat's **…** menu renames, deletes or exports it: **Export as Markdown**, **Copy as Markdown** or **Export as JSON**. An export names each tool a Dot used and leaves out what the tool returned.
-- **The footer** has Search everywhere (Ctrl+K), Inbox, Mission control, Spaces, Teams, Scheduled and activity, and Memories as icons, then **Settings** and **Apps**. Apps shows the logos of a few apps you can connect (Gmail, Google Calendar, GitHub, Notion) and opens Settings → Connectors. Spaces and Teams open a panel above the footer with their pages, files and teams; Escape closes it.
-- **The computer panel** is on the right. It stays closed until you open it with the computer icon in the strip along the top, or until a Dot starts using its computer or you open a file from the chat. Close it with ✕; FullDots remembers your choice. It shows the computer of the Dot you are chatting with. On narrower windows it slides over the chat, and on a phone the sidebar is a drawer behind the menu button.
+- **Starting a chat.** **New chat** starts one with the open Dot, as do **+** beside the tabs and **Alt+N**. The arrow beside **New chat** starts one with any Dot, or makes a new Dot or team. **Continue in a copy of this chat**, under the arrow beside the tabs, starts a new chat with everything said so far.
+- **The rail** on the left has every place, always in the same spot: Search everywhere (Ctrl+K), Chats, Inbox, Mission control, Flows, Library, Usage and Memories, then Store and Settings at the bottom. Rest on an icon to read its name.
+- **The column** beside the rail follows the page: your Dots and teams next to a chat, Spaces next to the Library, sections next to Settings and the Store. The last icon of the rail closes it, and FullDots remembers that; the choices then stand on the page itself. On a phone the menu button opens all places by name.
+- **The computer** is a page of its own. The computer icon in the strip along the top opens it for the Dot you are chatting with, and starts the computer if the Dot may use one; the same button goes back to the chat. FullDots never opens it by itself: when a Dot uses its computer, the steps show in the chat with a button to look at it.
+- **Beside the chat** stand a file or page you opened from it, or everything about the Dot. The computer is never there.
+
+## Pages
+
+Every page has its own link, so Back, Forward and a reload work as in any website. A page you leave is kept as it was, and stops asking the server for news until you return.
+
+- **Flows** shows the work that starts by itself. See [Automations](AUTOMATIONS.md).
+- **Library** has the pages and files of all Spaces on one shelf, with the Spaces as folders above it.
+- **Usage** shows tokens and estimated cost of the last 7 or 30 days, by Dot, model or day, with the daily budgets and model prices. Days are counted in UTC.
+- **Store** has what you can give a Dot: connectors, skills, prompts, and ready-made Dots and teams.
+- **Settings** has the rest.
+
+The desktop app shows the same pages: it opens the same client that a browser does, so there is one copy of the code in `src/client`. A new page is a view in `src/client/app-hash.ts`, wrapped in `PageView` (`src/client/pages/Page.tsx`) in `App.tsx`.
 
 ## What you ask again and again
 
-**Settings → Prompts** can find the requests that keep coming back in your chats, such as "Rewrite this email", so that you can hand them over for good. Choose **Look through my chats**. For up to five requests you see how often you asked, when you last did, and the messages themselves.
+**Store → Prompts** can find the requests that keep coming back in your chats, such as "Rewrite this email", so that you can hand them over for good. Choose **Look through my chats**. For up to five requests you see how often you asked, when you last did, and the messages themselves.
 
 - **Save as a prompt** opens the prompt form with the text filled in. **Make it a task** opens the schedule form in the newest of those chats. You read and change both before you save.
 - **Not this one** leaves a request out from then on. What is a saved prompt or a repeating task already is not offered either.
@@ -69,7 +88,7 @@ All colour lives in `src/client/tokens.css` as custom properties. `:root` holds 
 
 Interactive parts are reachable by keyboard; the work lanes add Enter, S and A on a focused lane. These conventions keep it that way:
 
-- **Dialogs.** Every modal dialog (the Dot form, Settings, triggers, the team builder, notes, the command palette and the add-a-Dot confirm) uses `useModalDialog` from `src/client/useModalDialog.ts`. It moves focus in when the dialog opens (the first field, or the control the dialog names), keeps Tab and Shift+Tab inside it, skipping hidden, disabled and inert controls, closes on Escape and gives focus back to the control that opened it. A control inside that claims Escape (a list closing, say) prevents its default, and the dialog stays open. Give the dialog element `tabIndex={-1}` and spread the hook's `onKeyDown` on it. Pages inside Settings, such as a connector or a provider, are not dialogs: Escape goes back to the list and focus returns to the card. A menu item gives focus back to its menu button before it runs, so a dialog it opens returns focus there.
+- **Dialogs.** Every modal dialog (the Dot form, triggers, the team builder, notes, the command palette and the add-a-Dot confirm) uses `useModalDialog` from `src/client/useModalDialog.ts`. It moves focus in when the dialog opens (the first field, or the control the dialog names), keeps Tab and Shift+Tab inside it, skipping hidden, disabled and inert controls, closes on Escape and gives focus back to the control that opened it. A control inside that claims Escape (a list closing, say) prevents its default, and the dialog stays open. Give the dialog element `tabIndex={-1}` and spread the hook's `onKeyDown` on it. Settings and the Store are pages, not dialogs, and so is what opens inside them, such as a connector or a provider: Escape goes back to the list and focus returns to the card. A menu item gives focus back to its menu button before it runs, so a dialog it opens returns focus there.
 - **Names.** A button with only an icon has an `aria-label` that says what it does ("Close dialog", "Back to connectors"); the icon is `aria-hidden`. Cards put their status in their name ("GitHub, Not connected. Open details"). `tests/a11y-names.test.tsx` checks the source for unnamed buttons.
 - **Status chips.** A status is always written in words, never colour alone. The chip on an open page (a connector, a provider) and the approval badge are `role="status"` regions, so a change such as Connecting… to Connected, or Waiting for you to Approved, is read out once. Gallery cards are not live regions, so a refresh does not read out every card. When answering an approval removes the focused button, focus moves to the card (in a chat) or the next waiting card (on the Approvals page), never straight onto another Approve.
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, a rule in `style.css` turns off every CSS animation and transition, and each stylesheet that animates also has its own fallback (`tests/reduced-motion.test.ts`). The Dot character is drawn by `penguin/live.ts`: it draws each state once, at rest, runs no animation loop, and settles at once when the setting changes while the page is open. Scrolling into view is instant instead of smooth.

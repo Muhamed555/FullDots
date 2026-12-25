@@ -43,12 +43,15 @@ export function ComputerPanel({
   onSelectDot,
   onClose,
   threadId,
+  autoStart = false,
 }: {
   dot: Dot;
   dots?: readonly Dot[];
   onSelectDot?: (id: string) => void;
   onClose?: () => void;
   threadId?: string;
+  /** The owner asked for this computer: it starts by itself when it may be used and is off. */
+  autoStart?: boolean;
 }) {
   const [status, setStatus] = useState<ComputerStatus>();
   // When the status was fetched, so "a moment ago" can be judged without reading the clock in render.
@@ -272,6 +275,13 @@ export function ComputerPanel({
       if (lifecycle.current.active) setWorking(undefined);
     }
   };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!autoStart || !status || asked.current) return;
+    asked.current = true;
+    if (status.state === 'stopped' && status.permissions.enabled)
+      void doing('start', () => run('/start'));
+  }, [autoStart, status]);
   const act = async (action: ComputerAction, input: unknown) => {
     const outcome = await run('/actions', { action, input });
     return outcome.ok ? (outcome.result ?? null) : undefined;

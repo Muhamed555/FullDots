@@ -647,7 +647,7 @@ describe('a whole turn of a Dot whose computer is on the owner’s server', () =
     async (local) => {
       const { f, requests, prompts } = await turn({ local });
       expect(prompts[0]!.tools).toContain('computer_navigate');
-      expect(prompts[0]!.text).toContain('Computer tools are configured.');
+      expect(prompts[0]!.text).toContain('Computer tools are configured,');
       const bridged = [...f.fake('my-vps').ports.keys()].map(String);
       expect(requests.some((line) => line.endsWith('/navigate'))).toBe(true);
       expect(

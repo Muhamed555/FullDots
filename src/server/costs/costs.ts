@@ -4,6 +4,7 @@ import {
   costOf,
   FREE,
   type Cost,
+  type DailySpend,
   type ModelIdentity,
   type ModelPrice,
   type ModelSpend,
@@ -16,7 +17,7 @@ const SPEND_DAYS = 30;
 
 export class Costs {
   constructor(
-    private usage: Pick<UsageStore, 'byModel' | 'total'>,
+    private usage: Pick<UsageStore, 'byModel' | 'daily' | 'total'>,
     private prices: Pick<PriceStore, 'get'>,
   ) {}
 
@@ -47,6 +48,15 @@ export class Costs {
         (a, b) =>
           b.tokens.input + b.tokens.output - a.tokens.input - a.tokens.output,
       );
+  }
+
+  /** The last 30 days, for each Dot, day and model apart. */
+  daily(now = Date.now()): DailySpend[] {
+    const first = usageDay(now - (SPEND_DAYS - 1) * 86_400_000);
+    return this.usage.daily(first).map((used) => {
+      const price = this.priceOf(used);
+      return { ...used, cost: price && costOf(used, price) };
+    });
   }
 
   /** US dollars for the part with a price, and what has none. */

@@ -39,7 +39,7 @@ export function useLanes({
   hostDot: Dot;
   dots: Dot[];
   onOpenThread?: (id: string) => void;
-  onComputer?: () => void;
+  onComputer?: (dotId: string, threadId: string) => void;
 }) {
   const [data, setData] = useState<{
     lanes: LaneProgress[];
@@ -243,8 +243,7 @@ export function useLanes({
     takeOver: (lane) =>
       act(lane.id, async () => {
         await requestControl(lane.childDotId);
-        onComputer?.();
-        onOpenThread?.(lane.childThreadId);
+        onComputer?.(lane.childDotId, lane.childThreadId);
       }),
     fresh,
     played: (ids) =>

@@ -16,6 +16,8 @@ export interface ModalDialogOptions {
   onClose: () => void;
   /** Default 'field', falling back to the first control and then the dialog itself. */
   initialFocus?: InitialFocus;
+  /** False for a page that shares its form with a dialog: focus and keys are left alone. */
+  modal?: boolean;
 }
 
 /** The keys a dialog reacts to; a DOM or a React keyboard event both fit. */
@@ -156,7 +158,7 @@ export function openDialogCount(): number {
  */
 export function useModalDialog(
   ref: RefObject<HTMLElement | null>,
-  { onClose, initialFocus = 'field' }: ModalDialogOptions,
+  { onClose, initialFocus = 'field', modal = true }: ModalDialogOptions,
 ): { onKeyDown: (event: ReactKeyboardEvent) => void } {
   const close = useRef(onClose);
   useEffect(() => {
@@ -184,7 +186,7 @@ export function useModalDialog(
 
   useEffect(() => {
     const doc = typeof document === 'undefined' ? undefined : document;
-    if (!doc) return;
+    if (!doc || !modal) return;
     const me = entry.current;
     const opener = doc.activeElement as HTMLElement | null;
     open.push(me);
@@ -211,7 +213,7 @@ export function useModalDialog(
       )
         opener.focus();
     };
-  }, [ref]);
+  }, [ref, modal]);
 
   return {
     onKeyDown: (event) => {

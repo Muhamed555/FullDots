@@ -9,11 +9,11 @@
 
 <img src="docs/brand/dot-indigo.svg" alt="An indigo Emperor penguin Dot" width="64" /> <img src="docs/brand/dot-mint.svg" alt="A mint Adélie penguin Dot with headphones" width="64" /> <img src="docs/brand/dot-coral.svg" alt="A coral Rockhopper penguin Dot with glasses" width="64" /> <img src="docs/brand/dot-lilac.svg" alt="A lilac Macaroni penguin Dot in a beanie" width="64" /> <img src="docs/brand/dot-amber.svg" alt="An amber Chick penguin Dot in a scarf" width="64" />
 
-### AI coworkers with their own computers.
+### Hire a flock, not a chatbot.
 
-Self-hosted and local-first. Bring any model, connect your tools, and approve every risky action.
+AI coworkers with their own roles, tools and computers. They run on your machine, use any model, and ask before anything risky.
 
-[![Version 2.5.0](https://img.shields.io/badge/version-2.5.0-4f46e5.svg)](docs/CHANGELOG.md)
+[![Version 2.6.0](https://img.shields.io/badge/version-2.6.0-4f46e5.svg)](docs/CHANGELOG.md)
 [![CI](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml/badge.svg)](https://github.com/asasemahmed/FullDots/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933.svg)
@@ -21,101 +21,110 @@ Self-hosted and local-first. Bring any model, connect your tools, and approve ev
 ![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
 [![M8ven Score](https://m8ven.ai/badge/mcp/asasemahmed-fulldots-1p2yvw)](https://m8ven.ai/mcp/asasemahmed-fulldots-1p2yvw?s=readme)
 
-[Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) · [Documentation](#documentation) · [FullDots and OpenDots](#fulldots-and-opendots)
+#### Get the desktop app
+
+<a href="https://github.com/asasemahmed/FullDots/releases/latest"><img src="https://img.shields.io/badge/Windows-4f46e5?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDJoOS41djkuNUgyek0xMi41IDJIMjJ2OS41aC05LjV6TTIgMTIuNWg5LjVWMjJIMnpNMTIuNSAxMi41SDIyVjIyaC05LjV6Ii8%2BPC9zdmc%2B&logoColor=white" alt="Download FullDots for Windows" height="38" /></a>
+<a href="https://github.com/asasemahmed/FullDots/releases/latest"><img src="https://img.shields.io/badge/macOS-1c1b2e?style=for-the-badge&logo=apple&logoColor=white" alt="Download FullDots for macOS" height="38" /></a>
+<a href="https://github.com/asasemahmed/FullDots/releases/latest"><img src="https://img.shields.io/badge/Linux-f59e0b?style=for-the-badge&logo=linux&logoColor=black" alt="Download FullDots for Linux" height="38" /></a>
+<a href="https://fulldots.asemahmed.com"><img src="https://img.shields.io/badge/Website-10b981?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Visit the FullDots website" height="38" /></a>
+
+<sub>Free and open source. The download buttons open the latest release: take <code>Setup.exe</code> for Windows, <code>arm64.dmg</code> (Apple silicon) or <code>x64.dmg</code> (Intel) for a Mac, and <code>.deb</code> for Linux.</sub>
+
+[Run it in your browser](#run-it-in-your-browser) · [What's new](#whats-new-in-26) · [Features](#features) · [Documentation](#documentation)
 
 </div>
 
 <br />
 
-![Scout, a research Dot, answers a question and saves the comparison as a table that opens beside the chat](docs/screenshots/chat.png)
+![Scout, a research Dot, answers a question and the table it saved opens beside the chat](docs/screenshots/chat.png)
 
-<sub>Scout compared five hosts, saved the result into a Space and the table opened beside the conversation. Nothing here left the machine except the model request.</sub>
+<sub>You ask once. Scout searches, saves a table, says which option it would take and why, and the file opens beside the chat. All screenshots use an example workspace.</sub>
 
-<br />
+## Why FullDots
 
-**Hire a flock, not a chatbot.** Most AI tools give you one chat box and ask you to trust it. FullDots gives you a small team and keeps you in charge of it.
+Most AI tools give you one chat box and ask you to trust it. FullDots gives you a small team and keeps you in charge of it.
 
-Each **Dot** is a coworker with a role, a model, the tools you grant it and, if you want, a computer of its own with a browser, files and a shell. You talk to it, hand it standing goals, let it call on its teammates and review what it did. Every Dot is a round penguin with its own colour, species and gear, so a team reads at a glance, and the penguin shows what it is doing right now.
+Each **Dot** is a coworker with a role, a model, the tools you grant it and, if you want, a computer of its own with a browser, files and a shell. Every Dot is a round penguin with its own colour, species and gear, so a team reads at a glance.
 
-Everything lives in one SQLite file. There are no accounts, no telemetry and no hosted service in the middle; the app talks only to the model providers and connectors you set up.
+| You want to…                  | With FullDots                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Get something you can use** | Dots save tables, documents and working web pages. They open beside the chat, not as a wall of text.            |
+| **Stop repeating yourself**   | Say "every Monday at 9" and turn it on with one click. Tasks that repeat get faster and cheaper.                |
+| **Sleep while it works**      | Dots work to the end at night. What would go out waits for your signature in the morning.                       |
+| **Stay in control**           | Sending, paying, deleting and publishing ask first, and you can take back what a Dot changed in your Spaces.    |
+| **Keep your data**            | Everything is in one SQLite file on your machine. No accounts and no telemetry.                                 |
+| **Use the model you like**    | Fourteen provider presets, or a model on your own computer with Ollama or LM Studio. Each Dot can have its own. |
+| **Know what it costs**        | Tokens and estimated cost for each Dot, model and day, with budgets.                                            |
 
 > [!NOTE]
 > FullDots is built for a single owner: there are no user accounts or shared workspaces. It started as a fork of [CopilotKit OpenDots](https://github.com/CopilotKit/OpenDots); see [FullDots and OpenDots](#fulldots-and-opendots).
 
-## What's new in 2.5
+## What's new in 2.6
 
-Version 2.5.0 makes repeating work faster, and finishes it while you are away.
+Version 2.6.0 is a new way around FullDots. It feels like a messenger, and everything a Dot makes opens where you are.
 
-- **Known by heart.** A task that repeats learns its reading steps and does them without the model, so it gets faster and cheaper by itself.
-- **The signing folder.** A Dot works to the end at night, and everything that would go out waits for your signature in the morning.
-- **Take it back.** One click undoes what a Dot changed in your Spaces, or only a part of it.
-- **Say it once.** "Every Monday at 9, list my open invoices" gives you a card, and one click turns it on. You can ask for reminders and quiet checks in a chat too.
-- **Skills, and lessons with proof.** Write down once how a job is done. Or correct a page: the Dot writes one rule from it and shows what that rule would do to its older pages before you keep it.
-- **Private names.** A hosted model gets a stand-in instead of your client's name, and you still read the real one.
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/dot-look.png" alt="The panel About Scout beside the chat, with colour, penguin and gear" /></td>
+<td width="50%"><img src="docs/screenshots/live-page.png" alt="An HTML dashboard with a chart and a slider running inside FullDots" /></td>
+</tr>
+<tr>
+<td><sub><b>Click a Dot to know it.</b> Its look, role, model, memory and permissions in one panel. Most changes save at once.</sub></td>
+<td><sub><b>Pages that run.</b> A Dot can build a small tool, and it works right here, in a sandbox that cannot reach your data or the network.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/flows.png" alt="Flows: each schedule and trigger as a line from its start to the Dot and its work" /></td>
+<td><img src="docs/screenshots/usage.png" alt="Usage: tokens of the last 30 days as bars, and which Dot used them" /></td>
+</tr>
+<tr>
+<td><sub><b>Flows.</b> See what starts by itself, which Dot does it, and how the last runs went.</sub></td>
+<td><sub><b>Usage.</b> Tokens and estimated cost by Dot, model and day.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/library.png" alt="The Library with pages and files of every Space" /></td>
+<td><img src="docs/screenshots/spaces.png" alt="A Word document open in a Space" /></td>
+</tr>
+<tr>
+<td><sub><b>Library.</b> Everything you and your Dots made, from every Space, in one place.</sub></td>
+<td><sub><b>Word and Excel open here.</b> So do PDF, CSV, pictures, code and Markdown.</sub></td>
+</tr>
+</table>
 
-Dots also ask before they send anything after reading text from outside, a second model takes over when the first is down, and each Dot shows what it costs. The full list is in the [changelog](docs/CHANGELOG.md).
-
-## What's new in 2.4
-
-Version 2.4.0 shows what a Dot had to guess, and helps you pick work up again.
-
-- **What I assumed.** When you leave something open, a Dot lists what it guessed under its finished work. Press **Right**, or change one guess without starting over.
-- **Park this.** Press the bookmark in a chat and the Dot writes down where you stopped, the next small step and what is still open.
-- **Bring your chats.** Import the export file of ChatGPT or Claude and go on with those chats here. The import itself sends nothing to a model.
-- **Job times.** Write down how long a job took. The next time you quote the same kind of job, you see how long the last ones really took.
-- **Write while it works.** Your message waits until the turn ends, or goes out at once with **Send now**.
-- **Safer sending.** An approval marks email addresses and links that your Dot did not read anywhere.
-
-Triggers can also have "Only if" rules, a Dot that goes in circles stops early, and a schedule goes on after a failed run. The full list is in the [changelog](docs/CHANGELOG.md).
-
-## What's new in 2.3
-
-Version 2.3.0 lets a Dot look up what you told it before.
-
-- **Search past chats.** Turn it on for a Dot, and it can search its own earlier chats and the pages in its Spaces instead of asking you again. It says which chat or page a fact comes from. It is off until you turn it on.
-- **Download a whole Space.** All its pages as Markdown files in one ZIP, with subpages in folders.
-- **Test an SSH server before you save it.** One click says whether the login works, and what is wrong if it does not.
-
-It also fixes three errors in what the app shows. The full list is in the [changelog](docs/CHANGELOG.md).
-
-## What's new in 2.2
-
-Version 2.2.0 lets a Dot learn a job by practising it.
-
-- **Quiet practice.** A Dot writes its own version of a job you still do yourself, from the notes you choose. You compare the two, and after three judged tries it asks whether it may write the drafts. You can take the job back at any time.
-- **Page history.** A page keeps its last 50 versions, with who wrote each one, and you can restore any of them.
-- **Files in a message.** Add images and text files with the paperclip, by pasting or by dropping them on the page.
-- **Schedules at a time of day,** for example on weekdays at 08:00 in your time zone.
-- **Take a conversation with you.** Export it as JSON or copy it as Markdown.
-
-It also fixes fifteen reported bugs. Version 2.2.1 is a security update on top of it, with five more fixes for reported bugs. The full list is in the [changelog](docs/CHANGELOG.md).
-
-## What's new in 2.1
-
-Version 2.1.0 puts FullDots on your desktop.
-
-- **A desktop app** for Windows, macOS and Linux. It runs FullDots on your own computer in a window of its own, keeps your Dots working from the tray, and updates itself. It is the same app as the web version, from the same code. See [Desktop](docs/DESKTOP.md).
-- **A calmer window.** A frame, a slim rail of your Dots and one panel for the page. A new chat is one line of text and the message box.
-- **One shelf for a Space.** Pages and files together, with tabs by kind, pictures shown as pictures, and who made each item: you or one of your Dots.
-- **More for Dot computers.** A full Linux desktop, Codex beside Claude Code, and a page reader that uses the browser you already have.
+- **Chats like a messenger.** Each Dot shows its last message, the time and what you have not read. The chats you open are tabs.
+- **See it think.** Thoughts and tools show as one list of steps, and fold away when the reply starts.
+- **Pictures in the chat.** Ask to see something, and you get pictures instead of links.
+- **Your model in reach.** The provider and model of the open Dot are at the top, with how long it may think.
+- **The computer has its own page,** and Dots use it only when a task needs one. Ordinary questions no longer open it.
+- **Start a chat your way.** With any Dot, with **Alt+N**, or in a copy of the chat you are in.
 
 The full list is in the [changelog](docs/CHANGELOG.md).
 
-## What's new in 2.0
+<details>
+<summary><b>Earlier releases, 2.0 to 2.5</b></summary>
 
-Version 2.0.0 is the first release that feels like a workplace rather than a prototype.
+- **2.5: work while you are away.** Tasks that learn their steps by heart, the signing folder, take it back, skills, reminders, private names and a second model for outages.
+- **2.4: pick work up again.** What a Dot assumed, parking a chat, importing chats from ChatGPT or Claude, job times and writing while a Dot works.
+- **2.3: remember.** A Dot can search its past chats, and a whole Space downloads as one ZIP.
+- **2.2: practice.** A Dot learns a job by practising it, pages keep their last 50 versions, and messages take files.
+- **2.1: the desktop app** for Windows, macOS and Linux, and a full Linux desktop for Dot computers.
+- **2.0: a workplace.** Teams, Spaces with files, penguin Dots, always-on work, mission control and group chats.
 
-| Before                                              | Now                                                                                                                        |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| One Dot at a time, one chat at a time               | **Teams.** A Dot hands part of a task to the teammate whose role fits, and the answer returns to the same conversation.    |
-| Results lived inside chat messages                  | **Spaces with files.** Dots save CSVs, reports and HTML pages, and a card in the chat opens them beside the conversation.  |
-| A generic avatar                                    | **Penguin Dots.** Five species, five pieces of gear, nine colours, and live states: thinking, writing, working, waiting.   |
-| Work stopped when you closed the tab                | **Always-on work.** Standing goals, webhook and poll triggers, parallel background turns and per-Dot token budgets.        |
-| You asked, the Dot answered                         | **Mission control, an inbox and group chats.** See who is busy, what needs you, and `@mention` several Dots into one chat. |
-| Searching depended on a service that blocks servers | **Search with the Dot's own browser**, a private SearXNG as a fallback, and a headed browser that captchas far less.       |
-| Setting up Docker by hand                           | **Guided setup** for Dot computers. Every command is shown, and nothing runs until you allow it.                           |
+</details>
 
-The full list, including every ported upstream fix, is in the [changelog](docs/CHANGELOG.md).
+## On your desktop, in your browser, on your phone
+
+It is one app from one set of code, so you learn it once.
+
+<table>
+<tr>
+<td width="76%"><img src="docs/screenshots/desktop.png" alt="FullDots Desktop on Windows, with Pilot's chat and its panel" /></td>
+<td width="24%"><img src="docs/screenshots/phone.png" alt="Scout's chat on a phone" /></td>
+</tr>
+<tr>
+<td><sub><b>Desktop.</b> No server to set up. Keeps your Dots working from the tray on Windows, and tells you about updates.</sub></td>
+<td><sub><b>Phone.</b> Open your own server, or install it as an app.</sub></td>
+</tr>
+</table>
 
 ## Meet the flock
 
@@ -131,23 +140,16 @@ Dots are what you make them. These five come up in most setups.
 
 Choose each Dot's colour, species (Emperor, Adélie, Rockhopper, Macaroni or Chick) and gear (headphones, glasses, beanie, scarf or bow tie) in its settings. Three pulsing dots mean it is thinking, hopping dots mean it is writing, focused eyes mean it is using a tool, an amber badge means it needs you, and confetti means it is done. The brand notes list every state: [docs/brand](docs/brand/README.md#the-dot).
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/dot-look.png" alt="The Dot form, with colour, penguin and gear pickers" /></td>
-<td width="50%"><img src="docs/screenshots/mission-control.png" alt="Mission control: six penguin Dots, each with its state, queue and token use" /></td>
-</tr>
-<tr>
-<td><sub><b>Make a Dot yours.</b> Colour, species and gear, then its role, model, connectors and approval rules.</sub></td>
-<td><sub><b>Mission control.</b> Who is working, who is waiting on you, and what each Dot has used today.</sub></td>
-</tr>
-</table>
+![Mission control: five penguin Dots, each with its state, queue and token use](docs/screenshots/mission-control.png)
+
+<sub><b>Mission control.</b> Who is working, who is waiting on you, and what each Dot has used today.</sub>
 
 ## A day with your Dots
 
-A walk through what 2.0 is for, using nothing but the features in this repository.
+A walk through an ordinary day, using nothing but the features in this repository.
 
 1. **Morning.** Open mission control. Ledger finished a standing goal overnight and found nothing odd; Sage has a plan waiting for your review. One card in the inbox needs you: Pilot wants to publish a post.
-2. **Ask.** You tell Scout to compare hosting for a single-owner deployment. It searches with its own browser, reads three pages and saves `hosting-options.csv` into the **Launch week** Space. The card opens a sortable table beside the chat.
+2. **Ask.** You tell Scout to compare hosting for a single-owner deployment. It searches the web, reads what it finds and saves `hosting-options.csv` into the **Launch week** Space. The card opens a sortable table beside the chat.
 3. **Hand off.** You ask Scout for release notes too. It passes that to Quill, who works in a separate conversation and returns the draft to Scout's chat. A lane in the chat shows Quill's progress while it works.
 4. **Approve.** Pilot's post pauses on an approval card showing the exact text and destination. You approve that one action, once. A password prompt along the way stops Pilot instead: you take over its live screen, type the secret yourself and hand the screen back.
 5. **Evening.** Ledger's budget warning lands in your notification webhook. You pause one Dot, run `npm run backup` and close the laptop. Anything that was waiting for you is still waiting after a restart.
@@ -166,26 +168,20 @@ FullDots has one look, shared by the app and its website, and it opens in the da
 
 - **Quiet chrome.** Flat neutral greys, thin rims and no drop shadows. Colour is kept for two things: the Dots, who each have their own, and status, which is always written in words too (amber always means "waiting for you").
 - **One typeface.** Geist for text and Geist Mono for code. Both are bundled and served by FullDots itself, so the interface makes no outside requests.
-- **A calm chat.** Your messages sit in a solid bubble and answers read as plain text. The message box is a rounded pill whose rim brightens while you type.
+- **A calm chat.** Your messages sit in a bubble and answers read as plain text, with dates between them. The message box is a rounded pill whose rim brightens while you type.
+- **Every place in one spot.** The icons on the left never move, and the column beside them follows the page. Close it and only the icons stay.
 - **Mission control at a glance.** Each Dot sits in its own band at the top of its card, with a coloured status pill, its queue and today's tokens.
 - **Your choice of theme.** Dark by default; **Settings → General → Appearance** switches to Light or to System. Both themes meet WCAG AA contrast for text, and a test keeps them in step.
 
-![The same Scout chat in the Light theme: a black bubble for your message, the answer as plain text and the saved table beside it](docs/screenshots/chat-light.png)
+![The same Scout chat in the Light theme, with the saved table beside it](docs/screenshots/chat-light.png)
 
 <sub>The chat at the top of this page, in the Light theme. Everything else on this page is shown in Dark, the default.</sub>
 
-## Screenshots
+## Connect your tools
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/spaces.png" alt="hosting-options.csv open in the Launch week Space as a sortable table" /></td>
-<td width="50%"><img src="docs/screenshots/connectors.png" alt="The connector gallery with Notion, Linear, Atlassian and Asana" /></td>
-</tr>
-<tr>
-<td><sub><b>Spaces.</b> Pages and files in one place, edited by you and by the Dots you grant.</sub></td>
-<td><sub><b>Connectors.</b> Notion, Linear, Atlassian, Sentry, Stripe and more over MCP, signed in with your browser. No OAuth app to register.</sub></td>
-</tr>
-</table>
+![The Store with connectors for Notion, Linear, Atlassian, Asana, Intercom and Monday](docs/screenshots/connectors.png)
+
+<sub><b>The Store.</b> Connect Notion, Linear, Atlassian, Sentry, Stripe and more over MCP, signed in with your browser. Skills, prompts and ready-made Dots and teams are here too.</sub>
 
 ## Features
 
@@ -193,19 +189,35 @@ FullDots has one look, shared by the app and its website, and it opens in the da
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Interface**     | Dark by default, with Light and System themes; Geist typeface; installs as an app on phones and desktops                                                                     |
 | **Chat**          | Pin, retry, branch, edit and resend; attach images and text files; export a conversation as Markdown or JSON, or copy it; `Ctrl+K` search across chats, pages, Dots, prompts |
+| **Files**         | Tables with search and sorting, Word, Excel, PDF, pictures, code, and HTML pages that run in a sandbox                                                                       |
 | **Computers**     | One container per Dot with a browser, files and a shell; live screen, replay, take-over and an audit trail                                                                   |
 | **Notes**         | Visible notes of what each Dot remembers about you, which you can read, edit and roll back                                                                                   |
 | **Automations**   | Standing goals, schedules, quiet checks, reminders, webhook triggers with signed secrets, connector polls. See [Automations](docs/AUTOMATIONS.md)                            |
+| **Flows**         | Every schedule and trigger as one line, with its last runs                                                                                                                   |
 | **Budgets**       | Tokens per Dot per day from the provider's own counts, a daily warning and an optional hard budget                                                                           |
 | **Limits**        | Steps, time, shell command time and file size, all set in `.env`                                                                                                             |
 | **Notifications** | Optional webhook for new approvals, hand-offs and usage warnings (title, text and link only)                                                                                 |
-| **Tests**         | 3,832 tests, including a planted-secret leak test that fails if a key reaches a response, log or webhook                                                                     |
+| **Tests**         | 3,873 tests, including a planted-secret leak test that fails if a key reaches a response, log or webhook                                                                     |
 
 ## Quick start
 
-**Requirements:** Node.js 24 or newer with npm, and either an API key for a supported provider or a local [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) server.
+You need an API key for a supported provider, or a local [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) server.
 
-### From source
+### Desktop app
+
+The quickest way to start. Download it from the [latest release](https://github.com/asasemahmed/FullDots/releases/latest), open it and add a model.
+
+| System  | File                                                            |
+| ------- | --------------------------------------------------------------- |
+| Windows | `FullDots-x.y.z-Setup.exe`                                      |
+| macOS   | `FullDots-x.y.z-arm64.dmg` (Apple silicon) or `x64.dmg` (Intel) |
+| Linux   | `fulldots_x.y.z_amd64.deb`                                      |
+
+The installers are not signed yet, so your system warns you the first time. [Desktop](docs/DESKTOP.md) says what to press, and how to build it from source.
+
+### Run it in your browser
+
+Needs Node.js 24 or newer with npm.
 
 ```sh
 git clone https://github.com/asasemahmed/FullDots.git
@@ -226,27 +238,15 @@ docker compose up --build -d
 
 Open <http://localhost:4310>. The port is bound to loopback, and data lives in the `opendots-data` volume.
 
-### As a desktop app
-
-FullDots Desktop runs FullDots on your own computer in a window of its own, for Windows, macOS and Linux, and updates itself. It is the same app as the web version, from the same code. Download it from the [latest release](https://github.com/asasemahmed/FullDots/releases/latest), or run it from source:
-
-```sh
-npm ci
-npm --prefix desktop ci
-npm run desktop
-```
-
-See [Desktop](docs/DESKTOP.md).
-
 ### On a server
 
 Deploy on your own server with HTTPS, a domain and automated backups: see [Deploy on a VPS](docs/DEPLOY-VPS.md) for a plain Linux VPS with Docker, or [Deploy on Dokploy](docs/DEPLOY-DOKPLOY.md) to manage it from GitHub.
 
 ### Optional extras
 
-- **Dot computers** need Docker. The Computer panel can walk you through it. See [Computers](docs/COMPUTERS.md).
+- **Dot computers** need Docker. The computer page can walk you through it. See [Computers](docs/COMPUTERS.md).
 - **Page reader, voice calls and backups** are covered in [Setup](docs/SETUP.md).
-- **Connectors** are added in **Settings → Connectors**. See [Connectors](docs/CONNECTORS.md).
+- **Connectors** are added in **Store → Connectors**. See [Connectors](docs/CONNECTORS.md).
 - **Slack and Telegram** let your listed owner accounts talk to a Dot and use approval buttons. Set them up in **Settings → Channels**. See [Channels](docs/CHANNELS.md).
 - **Spaces** keep pages and files. See [Spaces](docs/SPACES.md).
 
@@ -284,7 +284,7 @@ All settings live in `.env`. [`.env.example`](.env.example) lists every variable
 - **Secrets are encrypted.** Model keys and connector tokens use AES-256-GCM. Secrets set in `.env` are read from the environment and never stored or shown.
 - **Remote access needs a token.** The server refuses to start on a non-loopback `HOST` without an `OWNER_TOKEN` of 24+ characters.
 - **Risky actions wait for you.** Approvals and hand-offs keep you in the loop. The checks are heuristics, not a sandbox; see [Approvals](docs/APPROVALS.md).
-- **Stored files cannot run.** HTML a Dot saves previews in a frame with every sandbox restriction on, and scripts are only ever downloads. See [Spaces](docs/SPACES.md#security).
+- **Stored files cannot run.** HTML a Dot saves runs only in a sandbox with an origin of its own, without access to FullDots, your data or the network, and other scripts are shown as text. See [Spaces](docs/SPACES.md#security).
 - **Leaks are tested.** [`tests/security.test.ts`](tests/security.test.ts) plants secrets where the server keeps them and checks that none reach a response, webhook, model request, stored conversation, audit record or log line.
 
 FullDots has not been independently audited. Read [`SECURITY.md`](.github/SECURITY.md) for the design, its limits and how to report a vulnerability privately.

@@ -45,6 +45,14 @@ export interface ModelSpend extends ModelIdentity {
   cost: number | null;
 }
 
+/** What one Dot used of one model on one UTC day (`YYYY-MM-DD`). */
+export interface DailySpend extends ModelTokens {
+  dotId: string;
+  day: string;
+  /** US dollars; null without a price. */
+  cost: number | null;
+}
+
 /** The most one run of a task may use. */
 export interface RunLimit {
   unit: 'dollars' | 'tokens';

@@ -570,11 +570,53 @@ it('lets the model fill a form from the page each action returns, with no extra 
   ).toEqual(['nav', 'type']);
 });
 
-it('runs search_web in the Dot browser when Browser access is on, and reports honestly when it is off', async () => {
+it('searches the web without opening the computer, which only steps in when the search is refused', async () => {
+  const search = async (blocked: boolean) => {
+    const computer = new FakeComputer();
+    computer.pages['https://duckduckgo.com/?q=fulldots'] =
+      duckDuckGoBrowserPage;
+    const f = setup({
+      computer,
+      replies: [
+        () => toolCall('web', 'search_web', { query: 'fulldots' }),
+        () => text('Done.'),
+      ],
+    });
+    const other = vi.mocked(globalThis.fetch).getMockImplementation()!;
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) =>
+      String(input).startsWith('https://html.duckduckgo.com/')
+        ? blocked
+          ? new Response(duckDuckGoAnomalyPage, { status: 202 })
+          : new Response(
+              '<div class="result web-result"><a class="result__a" href="https://example.com/">Example</a><a class="result__snippet">Text</a></div>',
+            )
+        : other(input, init),
+    );
+    const result = (await f.run()).find(
+      (event) => event.type === EventType.TOOL_CALL_RESULT,
+    ) as BaseEvent & { content: string };
+    return {
+      result: JSON.parse(result.content),
+      steps: f.workspace.frames.steps(f.dot.id, 'thread').length,
+      prompt: systemText(f.requests[0]),
+    };
+  };
+  const quiet = await search(false);
+  expect(quiet.steps).toBe(0);
+  expect(quiet.result.results[0]).toMatchObject({ title: 'Example' });
+  expect(quiet.result).not.toHaveProperty('browserUnavailable');
+  expect(quiet.prompt).toContain('most requests do not need them');
+  const refused = await search(true);
+  expect(refused.steps).toBe(1);
+  expect(refused.result).toMatchObject({ action: 'search' });
+});
+
+it('runs search_web in the Dot browser when browser search is chosen, and reports honestly when it is off', async () => {
   const computer = new FakeComputer();
   computer.pages['https://duckduckgo.com/?q=fulldots'] = duckDuckGoBrowserPage;
   const f = setup({
     computer,
+    config: { webSearchProvider: 'browser' },
     replies: [
       () => toolCall('web-1', 'search_web', { query: 'fulldots' }),
       () => text('Found FullDots on GitHub.'),
@@ -640,4 +682,33 @@ it('runs search_web in the Dot browser when Browser access is on, and reports ho
     'Browser permission is disabled for this Dot.',
   );
   expect(blockedResult.content).toContain('Do not invent results.');
+});
+
+it('ends every thought once when the model goes from thinking to a tool', async () => {
+  const thinking = (name: string) =>
+    completion(
+      {
+        role: 'assistant',
+        reasoning_content: 'I should save it.',
+        tool_calls: [
+          {
+            index: 0,
+            id: name,
+            type: 'function',
+            function: { name, arguments: '{}' },
+          },
+        ],
+      },
+      'tool_calls',
+    );
+  const { run } = setup({
+    replies: [() => thinking('list_authorized_spaces'), () => text('Done.')],
+  });
+  const events = await run();
+  const count = (type: EventType) =>
+    events.filter((event) => event.type === type).length;
+  expect(count(EventType.REASONING_MESSAGE_START)).toBe(1);
+  expect(count(EventType.REASONING_MESSAGE_END)).toBe(1);
+  expect(count(EventType.REASONING_END)).toBe(1);
+  expect(events.at(-1)?.type).toBe(EventType.RUN_FINISHED);
 });

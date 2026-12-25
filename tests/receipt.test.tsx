@@ -411,8 +411,8 @@ describe('on the screen', () => {
     );
     expect(items.map(({ kind }) => kind)).toEqual([
       'bubble',
+      'steps',
       'bubble',
-      'tools',
       'done',
       'bubble',
     ]);

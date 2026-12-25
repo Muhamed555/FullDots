@@ -50,6 +50,7 @@ import {
   importRoutes,
   isImportUpload,
 } from './chat-import.js';
+import { pictureRoutes } from './picture-search.js';
 import {
   ATTACHMENT_BODY_BYTES,
   attachmentRoutes,
@@ -59,6 +60,7 @@ import { missionRoutes } from './mission.js';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { timingSafeEqual } from 'node:crypto';
+import { PREVIEW_PATH, filePreviewRoutes } from './file-previews.js';
 import { z } from 'zod';
 import { Store } from './store.js';
 import { Runner } from './runner.js';
@@ -151,13 +153,16 @@ export function createApp({
     const callback =
       c.req.method === 'GET' &&
       requestUrl.pathname === '/api/connectors/oauth/callback';
+    // A frame cannot carry one either: a live HTML preview has its own short-lived ticket.
+    const preview =
+      c.req.method === 'GET' && PREVIEW_PATH.test(requestUrl.pathname);
     const requestOrigin = c.req.header('origin');
     const expectedOrigin = origin ?? new URL(c.req.url).origin;
     if (requestOrigin && !originAllowed(requestOrigin, expectedOrigin))
       return c.json({ error: 'Cross-origin requests are not allowed.' }, 403);
     if (!callback && c.req.header('sec-fetch-site') === 'cross-site')
       return c.json({ error: 'Cross-site requests are not allowed.' }, 403);
-    if (ownerToken && !callback) {
+    if (ownerToken && !callback && !preview) {
       const expected = Buffer.from(ownerToken);
       const supplied = Buffer.from(
         c.req.header('authorization')?.replace(/^Bearer /, '') ?? '',
@@ -373,6 +378,8 @@ export function createApp({
     app.route('/api', messageActionRoutes(platform));
     app.route('/api', exportRoutes(platform));
     app.route('/api', attachmentRoutes(platform));
+    app.route('/api', pictureRoutes(platform.config));
+    app.route('/api', filePreviewRoutes(platform));
     app.route(
       '/api',
       importRoutes({
@@ -484,6 +491,7 @@ export function createApp({
       platform.workspace.bindTask(task.id, parsed.data.threadId);
     return c.json(task, 201);
   });
+  app.get('/api/runs', (c) => c.json({ runs: store.recentRuns() }));
   app.get('/api/tasks/:id', (c) => {
     const detail = store.detail(c.req.param('id'));
     return detail ? c.json(detail) : c.json({ error: 'Task not found.' }, 404);

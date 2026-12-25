@@ -42,6 +42,7 @@ export function usageRoutes(deps: {
       warnAt: deps.warnAt,
       dots: deps.workspace.dots().map((dot) => spendOf(dot.id)),
       models: costs.models(),
+      daily: costs.daily(),
     }),
   );
   app.put('/usage/prices', async (c) => {

@@ -127,26 +127,36 @@ async function conversationSummaries(
   const linked = platform.workspace.linkedThreadIds();
   const participants = platform.workspace.participants.byThread();
   const handedBy = platform.workspace.team.parents();
-  return Promise.all(
-    platform.workspace.conversations().map(async (conversation) => {
-      const updatedAt = activity.get(conversation.id) ?? null;
-      const running = await platform.runner.isRunning({
-        threadId: conversation.id,
-      });
-      // A reply that is still streaming is not stored until it finishes.
-      const empty =
-        updatedAt === null && !linked.has(conversation.id) && !running;
-      const parent = handedBy.get(conversation.id);
-      return {
-        ...conversation,
-        updatedAt,
-        empty,
-        participantIds: participants.get(conversation.id) ?? [],
-        running,
-        ...(parent ? { handedBy: parent } : {}),
-      };
-    }),
+  const summaries = await Promise.all(
+    platform.workspace
+      .conversations()
+      .map(async (conversation): Promise<ConversationSummary> => {
+        const updatedAt = activity.get(conversation.id) ?? null;
+        const running = await platform.runner.isRunning({
+          threadId: conversation.id,
+        });
+        // A reply that is still streaming is not stored until it finishes.
+        const empty =
+          updatedAt === null && !linked.has(conversation.id) && !running;
+        const parent = handedBy.get(conversation.id);
+        return {
+          ...conversation,
+          updatedAt,
+          empty,
+          participantIds: participants.get(conversation.id) ?? [],
+          running,
+          ...(parent ? { handedBy: parent } : {}),
+        };
+      }),
   );
+  // Only the newest chat of each Dot shows its last line, so only that one is read.
+  const newest = new Map<string, ConversationSummary>();
+  for (const chat of summaries)
+    if ((chat.updatedAt ?? 0) > (newest.get(chat.dotId)?.updatedAt ?? 0))
+      newest.set(chat.dotId, chat);
+  for (const chat of newest.values())
+    chat.preview = platform.runner.preview(chat.id, chat.updatedAt!);
+  return summaries;
 }
 function messageText(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -286,6 +296,7 @@ export function workspaceRoutes(platform: Platform, voice: VoiceService) {
     );
     return c.json({
       default: registry.defaultLabel() ?? platform.config.model ?? null,
+      defaultProviderId: defaultModel?.providerId ?? null,
       models: [
         ...new Set((defaults?.models ?? []).map((model) => model.id)),
       ].sort(),
@@ -369,11 +380,23 @@ export function workspaceRoutes(platform: Platform, voice: VoiceService) {
     return c.json(platform.workspace.dot(created.id), 201);
   });
   app.put('/dots/:id', async (c) => {
-    const data = dotSchema.safeParse(await c.req.json().catch(() => null));
-    if (!data.success)
-      return c.json({ error: 'Invalid specialist settings.' }, 400);
     const current = platform.workspace.dot(c.req.param('id'));
     if (!current) return c.json({ error: 'Dot not found.' }, 404);
+    const body: unknown = await c.req.json().catch(() => null);
+    // What a change leaves out stays as it is, so two quick changes never undo each other.
+    const data = dotSchema.safeParse(
+      body && typeof body === 'object'
+        ? {
+            name: current.name,
+            instructions: current.instructions,
+            researchAllowed: current.researchAllowed,
+            memoryAllowed: current.memoryAllowed,
+            ...body,
+          }
+        : body,
+    );
+    if (!data.success)
+      return c.json({ error: 'Invalid specialist settings.' }, 400);
     const modelError = modelProblem(platform, data.data);
     if (modelError) return c.json({ error: modelError }, 400);
     const {

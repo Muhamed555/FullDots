@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -66,6 +67,10 @@ import {
   type ScheduleDraft,
 } from './schedule/ScheduleFields';
 import { useThemePreference, type ThemePreference } from './theme';
+import { TemplatePicker } from './teams/TemplatePicker';
+import './teams/teams.css';
+import { SideColumn } from './pages/Page';
+import type { Team } from '../shared/teams';
 import { DotDelegatesField } from './teams/DotDelegatesField';
 import { SCHEDULE_KINDS, type ScheduleKind } from './schedule/kinds';
 import { HoldOutgoing } from './signing/HoldOutgoing';
@@ -88,11 +93,14 @@ import type {
 } from '../shared/types';
 import type { ReasoningEffort } from '../shared/reasoning-effort';
 import { emptyRules, type DotRules } from '../shared/rules';
+import { DOT_INSTRUCTIONS_MAX, DotSwitchRow } from './dot-form';
 import './dialog.css';
 export type Dialog =
   | { type: 'space' }
-  | { type: 'dot'; dot?: Dot; spaceId: string }
-  | { type: 'settings'; tab?: SettingsTab }
+  /** `section` is the part of the form to start at, by its DotSection id. */
+  | { type: 'dot'; dot?: Dot; spaceId: string; section?: string }
+  /** A page, not a dialog: Settings, or the Store when `store` is set or `tab` is one of its tabs. */
+  | { type: 'settings'; tab?: SettingsTab; store?: boolean }
   | { type: 'memory'; memory?: Memory }
   | {
       type: 'schedule';
@@ -109,21 +117,29 @@ export type SettingsTab =
   | 'channels'
   | 'prompts'
   | 'skills'
+  | 'teams'
   | 'names'
   | 'import'
   | 'about';
 const SETTINGS_TABS: { id: SettingsTab; label: string; icon: LucideIcon }[] = [
   { id: 'general', label: 'General', icon: Settings2 },
   { id: 'models', label: 'Models', icon: Cpu },
-  { id: 'connectors', label: 'Connectors', icon: Plug },
   { id: 'computers', label: 'Computers', icon: Server },
   { id: 'channels', label: 'Channels', icon: Radio },
-  { id: 'prompts', label: 'Prompts', icon: Bookmark },
-  { id: 'skills', label: 'Skills', icon: GraduationCap },
   { id: 'names', label: 'Private names', icon: EyeOff },
   { id: 'import', label: 'Import', icon: FileInput },
   { id: 'about', label: 'About', icon: Info },
 ];
+/** What a Dot can be given: apps, know-how, wording and teammates. */
+const STORE_TABS: typeof SETTINGS_TABS = [
+  { id: 'connectors', label: 'Connectors', icon: Plug },
+  { id: 'skills', label: 'Skills', icon: GraduationCap },
+  { id: 'prompts', label: 'Prompts', icon: Bookmark },
+  { id: 'teams', label: 'Dots and teams', icon: Users },
+];
+export const isStore = (dialog: { tab?: SettingsTab; store?: boolean }) =>
+  !!dialog.store || STORE_TABS.some((item) => item.id === dialog.tab);
+
 const TAB_STORAGE_KEY = 'fulldots-settings-tab';
 /** The tab used last time; storage can be missing or blocked, so every access is guarded. */
 export function readStoredTab(): SettingsTab {
@@ -144,8 +160,35 @@ function storeTab(tab: SettingsTab) {
   }
 }
 
+/** One tab's panel, on the page that has the tab. */
+function SettingsPanel({
+  id,
+  at,
+  tabs,
+  className = '',
+  children,
+}: {
+  id: SettingsTab;
+  at: SettingsTab;
+  tabs: typeof SETTINGS_TABS;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (!tabs.some((item) => item.id === id)) return null;
+  return (
+    <div
+      className={`ss-panel ${className}`}
+      role="tabpanel"
+      id={`settings-panel-${id}`}
+      aria-labelledby={`settings-tab-${id}`}
+      hidden={at !== id}
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Longest role instructions the server accepts. */
-const DOT_INSTRUCTIONS_MAX = 2000;
 
 /** One titled group of the Dot form: icon tile, title, one-line description, then the fields. */
 function DotSection({
@@ -223,34 +266,6 @@ function ThemeField() {
 }
 
 /** A permission row with a real checkbox (role switch) drawn as a toggle. */
-function DotSwitchRow({
-  title,
-  description,
-  checked,
-  onChange,
-}: {
-  title: string;
-  description: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className="dlg-switch-row">
-      <span className="dlg-switch-text">
-        <strong>{title}</strong>
-        <small>{description}</small>
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        className="dlg-sr"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="dlg-switch-track" aria-hidden="true" />
-    </label>
-  );
-}
 
 /** The two workspace-wide permission switches, shared by the Dot form and Settings. */
 function PermissionRows({
@@ -392,6 +407,8 @@ export function WorkspaceDialog({
   onClose,
   onDialog,
   mutate,
+  teams = [],
+  onTeam,
 }: {
   dialog: Dialog;
   state: State;
@@ -400,6 +417,9 @@ export function WorkspaceDialog({
   /** Opens another dialog in place of this one. */
   onDialog?: (dialog: Dialog) => void;
   mutate: (path: string, method: string, body?: unknown) => Promise<boolean>;
+  /** The teams there are, and what happens with one made in the Store. */
+  teams?: Team[];
+  onTeam?: (team: Team) => void;
 }) {
   const [name, setName] = useState(
     dialog.type === 'dot' ? (dialog.dot?.name ?? '') : '',
@@ -611,8 +631,13 @@ export function WorkspaceDialog({
   const [error, setError] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const [tab, setTab] = useState<SettingsTab>(() =>
-    dialog.type === 'settings' && dialog.tab ? dialog.tab : readStoredTab(),
+    dialog.type !== 'settings'
+      ? 'general'
+      : (dialog.tab ?? (isStore(dialog) ? 'connectors' : readStoredTab())),
   );
+  const page = dialog.type === 'settings';
+  const tabs = page && isStore(dialog) ? STORE_TABS : SETTINGS_TABS;
+  const [saved, setSaved] = useState(false);
   // The models and connectors tabs mount on first visit and then stay, so a sign-in in
   // progress (or a half-typed key) survives a tab switch.
   const [connectorsSeen, setConnectorsSeen] = useState(tab === 'connectors');
@@ -633,8 +658,20 @@ export function WorkspaceDialog({
     if (next === 'names') setNamesSeen(true);
     if (next === 'computers') setComputersSeen(true);
     if (next === 'import') setImportSeen(true);
-    storeTab(next);
+    if (tabs === SETTINGS_TABS) storeTab(next);
   };
+  // The page stays loaded: follow a link to one of its tabs, and what is saved elsewhere.
+  const linked = dialog.type === 'settings' ? dialog.tab : undefined;
+  useEffect(() => {
+    if (linked) selectTab(linked);
+  }, [dialog]);
+  const { researchAllowed, memoryAllowed, composioAllowed } = state.settings;
+  useEffect(() => {
+    if (!page) return;
+    setResearch(researchAllowed);
+    setMemory(memoryAllowed);
+    setApps(!!composioAllowed);
+  }, [page, researchAllowed, memoryAllowed, composioAllowed]);
   const onTabKeyDown = (event: ReactKeyboardEvent) => {
     const step =
       event.key === 'ArrowDown' || event.key === 'ArrowRight'
@@ -642,20 +679,27 @@ export function WorkspaceDialog({
         : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
           ? -1
           : 0;
-    const count = SETTINGS_TABS.length;
-    const current = SETTINGS_TABS.findIndex((item) => item.id === tab);
+    const count = tabs.length;
+    const current = tabs.findIndex((item) => item.id === tab);
     let index: number;
     if (step) index = (current + step + count) % count;
     else if (event.key === 'Home') index = 0;
     else if (event.key === 'End') index = count - 1;
     else return;
     event.preventDefault();
-    const next = SETTINGS_TABS[index]!.id;
+    const next = tabs[index]!.id;
     selectTab(next);
     document.getElementById(`settings-tab-${next}`)?.focus();
   };
   const container = useRef<HTMLElement>(null);
-  const modal = useModalDialog(container, { onClose });
+  const modal = useModalDialog(container, { onClose, modal: !page });
+  const section = dialog.type === 'dot' ? dialog.section : undefined;
+  useEffect(() => {
+    if (section)
+      document
+        .getElementById(`dot-sec-${section}`)
+        ?.scrollIntoView({ block: 'start' });
+  }, [section]);
   const title =
     dialog.type === 'space'
       ? 'A space for something.'
@@ -664,7 +708,9 @@ export function WorkspaceDialog({
           ? 'Make this Dot yours.'
           : 'Meet your next specialist.'
         : dialog.type === 'settings'
-          ? 'Settings'
+          ? tabs === STORE_TABS
+            ? 'Store'
+            : 'Settings'
           : dialog.type === 'memory'
             ? 'Something to remember.'
             : 'Let your Dot keep time.';
@@ -678,7 +724,10 @@ export function WorkspaceDialog({
         : 'Create Dot'
       : 'Save';
   return (
-    <div className="modal-backdrop dlg-backdrop" onClick={onClose}>
+    <div
+      className={page ? 'settings-page' : 'modal-backdrop dlg-backdrop'}
+      onClick={page ? undefined : onClose}
+    >
       <section
         className={[
           'modal',
@@ -688,27 +737,32 @@ export function WorkspaceDialog({
         ]
           .filter(Boolean)
           .join(' ')}
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="dialog-title"
         ref={container}
-        tabIndex={-1}
-        onKeyDown={modal.onKeyDown}
-        onClick={(e) => e.stopPropagation()}
+        {...(page
+          ? {}
+          : {
+              role: 'dialog',
+              'aria-modal': true,
+              tabIndex: -1,
+              onKeyDown: modal.onKeyDown,
+              onClick: (e: MouseEvent) => e.stopPropagation(),
+            })}
       >
         <header className="dlg-header" data-scrolled={scrolled}>
           <div className="dlg-heading">
-            <span className="eyebrow">FULLDOTS</span>
             <h2 id="dialog-title">{title}</h2>
           </div>
-          <button
-            type="button"
-            className="dlg-close"
-            aria-label="Close dialog"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
+          {!page && (
+            <button
+              type="button"
+              className="dlg-close"
+              aria-label="Close dialog"
+              onClick={onClose}
+            >
+              <X size={18} />
+            </button>
+          )}
         </header>
         <form
           className={
@@ -718,6 +772,7 @@ export function WorkspaceDialog({
             e.preventDefault();
             setBusy(true);
             setError('');
+            setSaved(false);
             let path = '',
               method = 'POST',
               body: unknown;
@@ -812,7 +867,7 @@ export function WorkspaceDialog({
                     }),
               };
             }
-            let saved: boolean;
+            let done: boolean;
             if (
               dialog.type === 'dot' &&
               (savedDotId.current ||
@@ -822,43 +877,44 @@ export function WorkspaceDialog({
                 shouldSaveCodingAgents)
             ) {
               try {
-                // A new Dot needs its id before the grants can be saved. The
+                // A new Dot needs its id before the grants can be done. The
                 // last step goes through mutate so the workspace refreshes.
                 let dotId = dialog.dot?.id ?? savedDotId.current;
-                if (dotId) saved = await mutate(`/dots/${dotId}`, 'PUT', body);
+                if (dotId) done = await mutate(`/dots/${dotId}`, 'PUT', body);
                 else {
                   dotId = (await api<Dot>('/dots', 'POST', body)).id;
                   savedDotId.current = dotId;
-                  saved = true;
+                  done = true;
                 }
-                if (saved && grantsDirty)
-                  saved = await mutate(`/dots/${dotId}/connectors`, 'PUT', {
+                if (done && grantsDirty)
+                  done = await mutate(`/dots/${dotId}/connectors`, 'PUT', {
                     grants: grants.filter((grant) =>
                       connectors.some((item) => item.id === grant.connectorId),
                     ),
                   });
-                if (saved && team.shouldSave)
-                  saved = await mutate(`/dots/${dotId}/team`, 'PUT', {
+                if (done && team.shouldSave)
+                  done = await mutate(`/dots/${dotId}/team`, 'PUT', {
                     delegateIds: team.value,
                   });
-                if (saved && rules.shouldSave)
-                  saved = await mutate(`/dots/${dotId}/rules`, 'PUT', {
+                if (done && rules.shouldSave)
+                  done = await mutate(`/dots/${dotId}/rules`, 'PUT', {
                     rules: rules.value,
                   });
-                if (saved && shouldSaveCodingAgents) {
-                  saved = await mutate(`/dots/${dotId}/coding-agents`, 'PUT', {
+                if (done && shouldSaveCodingAgents) {
+                  done = await mutate(`/dots/${dotId}/coding-agents`, 'PUT', {
                     enabled: codingAgents,
                     provider: codingProvider,
                   });
-                  if (saved) setCodingAgentsDirty(false);
+                  if (done) setCodingAgentsDirty(false);
                 }
               } catch (e) {
                 setError(e instanceof Error ? e.message : 'Could not save.');
                 setBusy(false);
                 return;
               }
-            } else saved = await mutate(path, method, body);
-            if (saved) onClose();
+            } else done = await mutate(path, method, body);
+            if (done && page) setSaved(true);
+            else if (done) onClose();
             else
               setError('Could not save. Review the workspace error and retry.');
             setBusy(false);
@@ -1359,38 +1415,34 @@ export function WorkspaceDialog({
             )}
             {dialog.type === 'settings' && (
               <div className="ss-shell">
-                <div
-                  className="ss-tabs"
-                  role="tablist"
-                  aria-label="Settings"
-                  aria-orientation="vertical"
-                  onKeyDown={onTabKeyDown}
-                >
-                  {SETTINGS_TABS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      className="ss-tab"
-                      id={`settings-tab-${item.id}`}
-                      aria-selected={tab === item.id}
-                      aria-controls={`settings-panel-${item.id}`}
-                      tabIndex={tab === item.id ? 0 : -1}
-                      onClick={() => selectTab(item.id)}
-                    >
-                      <item.icon size={17} aria-hidden="true" />
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="ss-panels">
+                <SideColumn title={title}>
                   <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-general"
-                    aria-labelledby="settings-tab-general"
-                    hidden={tab !== 'general'}
+                    className="ss-tabs"
+                    role="tablist"
+                    aria-label={title}
+                    aria-orientation="vertical"
+                    onKeyDown={onTabKeyDown}
                   >
+                    {tabs.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        className="side-item"
+                        id={`settings-tab-${item.id}`}
+                        aria-selected={tab === item.id}
+                        aria-controls={`settings-panel-${item.id}`}
+                        tabIndex={tab === item.id ? 0 : -1}
+                        onClick={() => selectTab(item.id)}
+                      >
+                        <item.icon size={17} aria-hidden="true" />
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </SideColumn>
+                <div className="ss-panels">
+                  <SettingsPanel id="general" at={tab} tabs={tabs}>
                     <ThemeField />
                     <PermissionRows
                       research={research}
@@ -1457,41 +1509,27 @@ export function WorkspaceDialog({
                         Template setup guide ↗
                       </a>
                     </div>
-                  </div>
-                  <div
-                    className="ss-panel ss-panel-connectors"
-                    role="tabpanel"
-                    id="settings-panel-models"
-                    aria-labelledby="settings-tab-models"
-                    hidden={tab !== 'models'}
+                  </SettingsPanel>
+                  <SettingsPanel
+                    id="models"
+                    at={tab}
+                    tabs={tabs}
+                    className="ss-panel-connectors"
                   >
                     {modelsSeen && <ModelProvidersSettings />}
-                  </div>
-                  <div
-                    className="ss-panel ss-panel-connectors"
-                    role="tabpanel"
-                    id="settings-panel-connectors"
-                    aria-labelledby="settings-tab-connectors"
-                    hidden={tab !== 'connectors'}
+                  </SettingsPanel>
+                  <SettingsPanel
+                    id="connectors"
+                    at={tab}
+                    tabs={tabs}
+                    className="ss-panel-connectors"
                   >
                     {connectorsSeen && <ConnectorsSettings />}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-computers"
-                    aria-labelledby="settings-tab-computers"
-                    hidden={tab !== 'computers'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="computers" at={tab} tabs={tabs}>
                     {computersSeen && <ComputersSettings />}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-channels"
-                    aria-labelledby="settings-tab-channels"
-                    hidden={tab !== 'channels'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="channels" at={tab} tabs={tabs}>
                     {channelsSeen && (
                       <>
                         <ChannelsSettings
@@ -1506,14 +1544,8 @@ export function WorkspaceDialog({
                         />
                       </>
                     )}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-prompts"
-                    aria-labelledby="settings-tab-prompts"
-                    hidden={tab !== 'prompts'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="prompts" at={tab} tabs={tabs}>
                     {promptsSeen && (
                       <PromptsSettings
                         dots={workspace.dots}
@@ -1524,41 +1556,24 @@ export function WorkspaceDialog({
                         }
                       />
                     )}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-skills"
-                    aria-labelledby="settings-tab-skills"
-                    hidden={tab !== 'skills'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="skills" at={tab} tabs={tabs}>
                     {skillsSeen && <SkillsSettings dots={workspace.dots} />}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-names"
-                    aria-labelledby="settings-tab-names"
-                    hidden={tab !== 'names'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="teams" at={tab} tabs={tabs}>
+                    <ImportDotPanel mutate={mutate} onImported={onClose} />
+                    <TemplatePicker
+                      teams={teams}
+                      onCreated={(team) => onTeam?.(team)}
+                    />
+                  </SettingsPanel>
+                  <SettingsPanel id="names" at={tab} tabs={tabs}>
                     {namesSeen && <PrivateNamesSettings />}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-import"
-                    aria-labelledby="settings-tab-import"
-                    hidden={tab !== 'import'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="import" at={tab} tabs={tabs}>
                     {importSeen && <ImportSettings dots={workspace.dots} />}
-                  </div>
-                  <div
-                    className="ss-panel"
-                    role="tabpanel"
-                    id="settings-panel-about"
-                    aria-labelledby="settings-tab-about"
-                    hidden={tab !== 'about'}
-                  >
+                  </SettingsPanel>
+                  <SettingsPanel id="about" at={tab} tabs={tabs}>
                     <div className="config-note">
                       <strong>About</strong>
                       <p>
@@ -1573,7 +1588,7 @@ export function WorkspaceDialog({
                         Make it your own ↗
                       </a>
                     </div>
-                  </div>
+                  </SettingsPanel>
                 </div>
               </div>
             )}
@@ -1597,9 +1612,13 @@ export function WorkspaceDialog({
                   {dialog.type === 'dot' && dialog.dot && (
                     <ExportDotButton dot={dialog.dot} />
                   )}
-                  <button type="button" className="dlg-btn" onClick={onClose}>
-                    Cancel
-                  </button>
+                  {page ? (
+                    <span role="status">{saved ? 'Saved' : ''}</span>
+                  ) : (
+                    <button type="button" className="dlg-btn" onClick={onClose}>
+                      Cancel
+                    </button>
+                  )}
                   <button
                     type="submit"
                     className="dlg-btn dlg-primary"

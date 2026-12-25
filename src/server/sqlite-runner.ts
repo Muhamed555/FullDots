@@ -1,6 +1,7 @@
 // Local, durable replacement for the CopilotKit Intelligence thread store.
 // Adapted from @copilotkit/sqlite-runner (MIT) to use node:sqlite and to serve
 // the runtime's local thread endpoints (thread list, messages, events, state).
+import { chatPreview } from './chat-preview.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -340,6 +341,35 @@ export class SqliteAgentRunner extends AgentRunner {
       .prepare('SELECT messages FROM chat_threads WHERE threadId=?')
       .get(threadId);
     return row ? (JSON.parse(String(row.messages)) as Message[]) : [];
+  }
+
+  private readonly previews = new Map<string, { at: number; text: string }>();
+
+  /** The last line of a chat. Read again only when the chat changed, since the sidebar asks often. */
+  preview(threadId: string, updatedAt: number): string {
+    const known = this.previews.get(threadId);
+    if (known?.at === updatedAt) return known.text;
+    const text = chatPreview(this.getThreadMessages(threadId));
+    this.previews.set(threadId, { at: updatedAt, text });
+    return text;
+  }
+
+  /**
+   * When the message that started each turn was answered, by message id.
+   * shortcut: the newest 500 turns of a chat, keep the times in a table when longer chats need theirs.
+   */
+  messageTimes(threadId: string): Record<string, number> {
+    return Object.fromEntries(
+      this.db
+        .prepare(
+          `SELECT json_extract(message.value, '$.id') AS id, run.createdAt AS at
+           FROM (SELECT events, createdAt FROM chat_runs WHERE threadId=? ORDER BY id DESC LIMIT 500) run,
+                json_each(run.events, '$[0].input.messages') message
+           WHERE json_extract(message.value, '$.role') = 'user'`,
+        )
+        .all(threadId)
+        .map((row) => [String(row.id), Number(row.at)]),
+    );
   }
 
   getThreadEvents(threadId: string): BaseEvent[] {

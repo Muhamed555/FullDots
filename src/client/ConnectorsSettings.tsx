@@ -41,7 +41,7 @@ export interface ConnectorsData {
 
 const RUNNING = ['starting', 'waiting', 'finishing'];
 
-/** Settings > Connectors: the gallery, and a detail page that takes its place. */
+/** Store > Connectors: the gallery, and a detail page that takes its place. */
 export function ConnectorsSettings({
   initial,
 }: {

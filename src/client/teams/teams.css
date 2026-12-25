@@ -121,9 +121,6 @@
   color: var(--sb-muted, var(--muted));
   font-size: 12.5px;
 }
-.sb.collapsed .team-stack {
-  display: none;
-}
 
 /* ---------- the orbit ---------- */
 .team-orbit {
@@ -255,21 +252,25 @@
 .team-builder .tb-body > section + section {
   border-top: 1px solid var(--tm-hair);
 }
-.team-builder .tb-section-head {
+.ss-panel .tb-templates {
+  display: grid;
+  gap: 16px;
+}
+:is(.team-builder, .tb-templates) .tb-section-head {
   display: grid;
   gap: 4px;
 }
-.team-builder .tb-eyebrow,
+:is(.team-builder, .tb-templates) .tb-eyebrow,
 .team-builder .tb-tray h4 {
   margin: 0;
   color: var(--tm-faint);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
   line-height: 1.4;
   text-transform: uppercase;
 }
-.team-builder .tb-section-head h3 {
+:is(.team-builder, .tb-templates) .tb-section-head h3 {
   margin: 0;
   color: var(--ink);
   font-size: 16px;
@@ -277,7 +278,7 @@
   letter-spacing: -0.012em;
   line-height: 1.35;
 }
-.team-builder .tb-section-head p {
+:is(.team-builder, .tb-templates) .tb-section-head p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-md);

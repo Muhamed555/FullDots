@@ -111,7 +111,7 @@ export function BriefCard({
       <Lines
         title="Planned for today"
         list={brief.today}
-        more="in Scheduled and activity"
+        more="in Flows"
         planned
         onOpenThread={onOpenThread}
       />

@@ -38,6 +38,7 @@ export type PaletteAction =
   | { type: 'approvals' }
   | { type: 'mission' }
   | { type: 'scheduled' }
+  | { type: 'open'; page: 'library' | 'usage' | 'store' }
   | { type: 'pause-dot'; dotId: string }
   | { type: 'resume-dot'; dotId: string };
 
@@ -290,9 +291,15 @@ export function buildActions(context: ActionContext): PaletteItem[] {
     action('prompts', 'Open saved prompts', 'prompt', { type: 'prompts' }),
     action('approvals', 'Open Inbox', 'approvals', { type: 'approvals' }),
     action('mission', 'Open Mission control', 'mission', { type: 'mission' }),
-    action('scheduled', 'Scheduled and activity', 'scheduled', {
+    action('scheduled', 'Open Flows: schedules and triggers', 'scheduled', {
       type: 'scheduled',
     }),
+    action('library', 'Open Library', 'page', {
+      type: 'open',
+      page: 'library',
+    }),
+    action('usage', 'Open Usage', 'mission', { type: 'open', page: 'usage' }),
+    action('store', 'Open Store', 'settings', { type: 'open', page: 'store' }),
     ...pauses.slice(0, 1),
     ...newChats.slice(1),
     ...teamChats.slice(1),

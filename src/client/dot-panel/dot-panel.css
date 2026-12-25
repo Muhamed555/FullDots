@@ -1,0 +1,221 @@
+/* Everything about the open Dot, beside its chat. */
+.template-app .chat-workspace.split > .result-pane.dot-panel {
+  width: 384px;
+}
+.dot-panel .pane-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dot-panel .pane-header strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot-panel-tools {
+  display: flex;
+  gap: 2px;
+}
+.dot-panel-body {
+  padding: 4px 18px 28px;
+  color: var(--text);
+  font-size: 13.5px;
+}
+.dot-panel-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 0 6px;
+}
+.dot-panel button.dot-panel-face {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.dot-panel-face .mascot {
+  width: 104px;
+  height: 104px;
+}
+.dot-panel-brush {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-1);
+  border-radius: 50%;
+  background: var(--surface-0);
+  color: var(--text-muted);
+}
+.dot-panel-face:hover .dot-panel-brush {
+  color: var(--text);
+}
+.dot-panel-name {
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.dot-panel-name:hover {
+  border-color: var(--line-1);
+}
+.dot-panel :is(.dot-panel-name, .dot-panel-role):focus {
+  border-color: var(--text);
+  background: var(--surface-0);
+  outline: none;
+}
+.dot-panel-state {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.dot-panel-state.busy {
+  color: var(--accent);
+}
+.dot-panel-state.needs {
+  background: var(--amber-100);
+  color: var(--amber-ink);
+}
+.dot-panel-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+.dot-panel-quick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 4px 9px;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--surface-0);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.dot-panel-quick button:hover {
+  background: var(--surface-3);
+}
+.dot-panel-look {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line-1);
+  border-radius: 14px;
+  background: var(--surface-0);
+}
+.dot-panel-group {
+  margin-top: 24px;
+}
+.dot-panel-group h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dot-panel-role {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--surface-0);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.55;
+  resize: vertical;
+}
+.dot-panel-hint {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 2px 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.dot-panel :is(button.dot-panel-row, .dot-panel-select) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  text-align: left;
+}
+.dot-panel button.dot-panel-row:hover {
+  background: var(--surface-4);
+}
+.dot-panel-row > svg,
+.dot-panel-select > svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.dot-panel-row > small {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot-panel-row > span:last-of-type {
+  flex-shrink: 0;
+}
+.dot-panel-row > svg:last-child {
+  margin-left: auto;
+}
+.dot-panel-row > small + svg:last-child {
+  margin-left: -5px;
+}
+.dot-panel-select select {
+  min-width: 0;
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--line-1);
+  border-radius: 8px;
+  background: var(--surface-0);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.dot-panel-group .dlg-switch-row.dlg-switch-row {
+  padding-inline: 8px;
+}
+.dot-panel-notes {
+  padding: 4px 8px 12px;
+}
+@media (max-width: 700px) {
+  .template-app .chat-workspace.split > .result-pane.dot-panel {
+    width: 100%;
+  }
+  .dot-panel :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}

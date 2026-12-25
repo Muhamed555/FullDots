@@ -12,78 +12,10 @@ import { api } from './api';
 import { relative } from './TaskPresentation';
 import { TriggerRules } from './TriggerRules';
 import { ruleText, type TriggerRule } from '../shared/trigger-rules';
-import { costText, tokenText, type ModelSpend } from '../shared/costs';
-import type { Conversation, Dot, DotSpend, Trigger } from '../shared/types';
-import { ModelPrices } from './costs/ModelPrices';
+import type { Conversation, Dot, Trigger } from '../shared/types';
 import './automations.css';
 
 type ListedTrigger = Trigger & { url: string | null };
-
-function BudgetEditor({
-  usage,
-  onSaved,
-}: {
-  usage: DotSpend;
-  onSaved: (next: DotSpend) => void;
-}) {
-  const [value, setValue] = useState(usage.budget ? String(usage.budget) : '');
-  const [error, setError] = useState('');
-  const save = (dailyTokens: number | null) =>
-    api<DotSpend>(`/usage/${usage.dotId}/budget`, 'PUT', { dailyTokens })
-      .then((next) => {
-        setError('');
-        onSaved(next);
-      })
-      .catch((e) => setError(e.message));
-  return (
-    <form
-      className="usage-budget"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save(value.trim() ? Number(value) : null);
-      }}
-    >
-      <label>
-        <span className="usage-vh">Daily token budget</span>
-        <input
-          type="number"
-          min={1000}
-          step={1000}
-          inputMode="numeric"
-          placeholder="No budget"
-          title="Daily token budget"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        />
-      </label>
-      <button type="submit" className="ghost-button">
-        Save
-      </button>
-      {error && (
-        <span className="usage-error" role="alert">
-          {error}
-        </span>
-      )}
-    </form>
-  );
-}
-
-/** What the tokens cost, from the prices the owner entered. */
-function CostLine({ usage }: { usage: DotSpend }) {
-  const { today, month } = usage.cost;
-  const text = costText(month);
-  if (!usage.month && !month.unreportedTurns) return null;
-  return (
-    <span
-      className="usage-cost"
-      title="An estimate from the prices you entered. Your provider's bill decides."
-    >
-      {text === 'cost unknown'
-        ? 'Cost unknown'
-        : `${costText(today)} today · ${text} month`}
-    </span>
-  );
-}
 
 /** The "Only if" rules of an existing trigger, edited in place. */
 function RulesEditor({
@@ -132,23 +64,25 @@ function RulesEditor({
   );
 }
 
-/** Triggers and token usage, shown above the task list in "Scheduled and activity". */
+/** The owner's triggers, or one of them inside its flow (FlowsPage.tsx). */
 export function AutomationsPanel({
   dots,
   conversations,
   version,
+  only,
+  onChanged,
   onOpenThread,
 }: {
   dots: Dot[];
   conversations: Conversation[];
   /** Bumped when a trigger was created elsewhere, to reload. */
   version: number;
+  /** Shows this trigger alone, without the heading. */
+  only?: string;
+  onChanged?: () => void;
   onOpenThread: (threadId: string) => void;
 }) {
   const [triggers, setTriggers] = useState<ListedTrigger[]>([]);
-  const [usage, setUsage] = useState<DotSpend[]>([]);
-  const [models, setModels] = useState<ModelSpend[]>([]);
-  const [warnAt, setWarnAt] = useState(2_000_000);
   const [secret, setSecret] = useState<{ id: string; text: string }>();
   const [editing, setEditing] = useState<string>();
   // Kept apart: a refresh runs every few seconds and must not hide why an action failed.
@@ -156,19 +90,17 @@ export function AutomationsPanel({
   const [actionError, setActionError] = useState('');
 
   const load = useCallback(() => {
-    void Promise.all([
-      api<{ triggers: ListedTrigger[] }>('/triggers'),
-      api<{ warnAt: number; dots: DotSpend[]; models: ModelSpend[] }>('/usage'),
-    ])
-      .then(([listed, used]) => {
-        setTriggers(listed.triggers);
-        setUsage(used.dots);
-        setModels(used.models);
-        setWarnAt(used.warnAt);
+    void api<{ triggers: ListedTrigger[] }>('/triggers')
+      .then((listed) => {
+        setTriggers(
+          only
+            ? listed.triggers.filter((one) => one.id === only)
+            : listed.triggers,
+        );
         setLoadError('');
       })
       .catch((e) => setLoadError(e.message));
-  }, []);
+  }, [only]);
   useEffect(() => {
     load();
     const timer = setInterval(load, 10_000);
@@ -177,13 +109,17 @@ export function AutomationsPanel({
 
   const act = (promise: Promise<unknown>) => {
     setActionError('');
-    void promise.then(load).catch((e) => setActionError(e.message));
+    void promise
+      .then(() => {
+        load();
+        onChanged?.();
+      })
+      .catch((e) => setActionError(e.message));
   };
   const threadTitle = (id: string) =>
     conversations.find((thread) => thread.id === id)?.title ?? 'Conversation';
   const dotName = (id: string) =>
     dots.find((dot) => dot.id === id)?.name ?? 'Dot';
-  const used = usage;
 
   return (
     <div className="automations">
@@ -196,7 +132,7 @@ export function AutomationsPanel({
         className="automations-section"
         aria-labelledby="triggers-heading"
       >
-        <h2 id="triggers-heading">
+        <h2 id="triggers-heading" className={only ? 'sr-only' : undefined}>
           <Zap size={16} aria-hidden="true" /> Triggers
         </h2>
         {!triggers.length ? (
@@ -337,66 +273,6 @@ export function AutomationsPanel({
             ))}
           </ul>
         )}
-      </section>
-      <section className="automations-section" aria-labelledby="usage-heading">
-        <h2 id="usage-heading">Token use (UTC days) and daily budgets</h2>
-        {!used.length ? (
-          <p className="automations-empty">
-            No model use recorded yet. Each Dot&apos;s tokens appear here after
-            its first turn.
-          </p>
-        ) : (
-          <ul className="usage-list">
-            {used.map((item) => {
-              const limit = item.budget ?? warnAt;
-              const share = Math.min(1, item.today / limit);
-              const unreported = item.days.some((day) => day.unreportedTurns);
-              return (
-                <li key={item.dotId} className="usage-row">
-                  <strong className="usage-name">{dotName(item.dotId)}</strong>
-                  <div
-                    className="usage-bar"
-                    role="meter"
-                    aria-label={`${dotName(item.dotId)} tokens today`}
-                    aria-valuemin={0}
-                    aria-valuemax={limit}
-                    aria-valuenow={item.today}
-                    data-over={item.today >= limit}
-                  >
-                    <span style={{ width: `${share * 100}%` }} />
-                  </div>
-                  <span className="usage-numbers">
-                    {tokenText(item.today)} today · {tokenText(item.month)}{' '}
-                    month
-                    <CostLine usage={item} />
-                  </span>
-                  {unreported && (
-                    <span className="usage-note">
-                      Some turns used a provider that reports no usage; they are
-                      not counted.
-                    </span>
-                  )}
-                  <BudgetEditor
-                    usage={item}
-                    onSaved={(next) =>
-                      setUsage((list) =>
-                        list.map((entry) =>
-                          entry.dotId === next.dotId ? next : entry,
-                        ),
-                      )
-                    }
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="automations-hint">
-          The owner is warned once a day when a Dot passes {tokenText(warnAt)}{' '}
-          tokens. Over its budget, a Dot&apos;s background work waits until
-          tomorrow; chat still works.
-        </p>
-        <ModelPrices models={models} onSaved={load} />
       </section>
     </div>
   );

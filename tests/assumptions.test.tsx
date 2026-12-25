@@ -390,7 +390,7 @@ describe('the list', () => {
       ]),
     )
       .map((item) => item.kind)
-      .filter((kind) => kind !== 'tools');
+      .filter((kind) => kind !== 'steps');
     expect(kinds).toEqual([
       'bubble',
       'bubble',

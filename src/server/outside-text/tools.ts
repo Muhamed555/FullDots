@@ -1,5 +1,6 @@
 // Which tools bring in text that somebody else wrote, and which take something out of FullDots. Both are
 // decided by the tool and its arguments, never by what the Dot says about them.
+import { SEARCH_IMAGES } from '../../shared/pictures.js';
 import type { OutsideSource } from '../../shared/outside-text.js';
 import type { RuleCategory } from '../../shared/rules.js';
 import { mcpToolName } from '../../shared/step-label.js';
@@ -44,7 +45,7 @@ export function sourcesOf(action: Action, page?: string): OutsideSource[] {
     return mayChange(tool, mcp) && categoriesOf(action).length
       ? []
       : [{ kind: 'connector', name: connectorName(tool) }];
-  if (tool === 'search_web' || tool === 'computer_search')
+  if (['search_web', 'computer_search', SEARCH_IMAGES].includes(tool))
     return [{ kind: 'web_search', name: '' }];
   if (tool === 'read_public_page') return websites([String(args.url ?? '')]);
   if (tool === 'computer_exec') return websites(linksIn(args.command, LINK));
