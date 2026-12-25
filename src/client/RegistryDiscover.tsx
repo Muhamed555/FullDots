@@ -4,6 +4,7 @@ import { api } from './api';
 import { LOCAL_PROGRAMS_DOCS_URL, registryAddPlan } from './registry-connector';
 import type { ConnectorDraft } from './ConnectorSheet';
 import type { RegistrySearchResult, RegistryServer } from '../shared/registry';
+import type { ConnectorView } from '../shared/types';
 
 export const REGISTRY_HOST = 'registry.modelcontextprotocol.io';
 
@@ -117,12 +118,34 @@ export function AddAction({
   return <p className="cg-card-note">{plan.reason}</p>;
 }
 
+/** Whether a connector already uses one of the server's addresses or packages. */
+export const isAdded = (
+  server: RegistryServer,
+  connectors: Pick<ConnectorView, 'url' | 'args'>[],
+): boolean =>
+  connectors.some(
+    ({ url, args }) =>
+      server.remotes.some((remote) => remote.url === url) ||
+      server.packages.some(
+        ({ identifier }) =>
+          !!identifier &&
+          args.some(
+            (arg) =>
+              arg === identifier ||
+              arg.startsWith(`${identifier}@`) ||
+              arg.startsWith(`${identifier}==`),
+          ),
+      ),
+  );
+
 export function RegistryCard({
   server,
+  added = false,
   allowStdio = false,
   onAdd,
 }: {
   server: RegistryServer;
+  added?: boolean;
   allowStdio?: boolean;
   onAdd?: ((draft: ConnectorDraft) => void) | undefined;
 }) {
@@ -144,6 +167,7 @@ export function RegistryCard({
             {badge}
           </span>
         ))}
+        {added && <span className="cg-added">Added</span>}
         <span className="cg-count">v{server.version}</span>
         {server.repository && (
           <a
@@ -168,14 +192,19 @@ export function RegistryDiscover({
   enabled,
   allowStdio = false,
   onAdd,
+  connectors = [],
+  initialText = '',
 }: {
+  connectors?: ConnectorView[];
+  /** What the owner looked for among the connectors. */
+  initialText?: string;
   enabled: boolean;
   /** CONNECTORS_ALLOW_STDIO: whether a local program can be added from here. */
   allowStdio?: boolean;
   /** Opens the connector form for a result. Without it, results have no Add control. */
   onAdd?: ((draft: ConnectorDraft) => void) | undefined;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [state, dispatch] = useReducer(discoverReducer, initialDiscover);
   const latest = useRef(0);
   const inputId = useId();
@@ -303,6 +332,7 @@ export function RegistryDiscover({
             <RegistryCard
               key={server.name}
               server={server}
+              added={isAdded(server, connectors)}
               allowStdio={allowStdio}
               {...(onAdd ? { onAdd } : {})}
             />

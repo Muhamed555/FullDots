@@ -561,6 +561,7 @@
 }
 
 /* ---------- a Dot from a pack file (DotPack.tsx) ---------- */
+.dlg-start,
 .dlg-pack-import {
   display: grid;
   gap: 12px;
@@ -574,6 +575,17 @@
   color: var(--text-muted);
   font-size: 13px;
   line-height: 1.5;
+}
+.dlg-start {
+  gap: 8px;
+}
+.dlg-start-row {
+  display: flex;
+  gap: 8px;
+}
+.dlg-start-row .dlg-input {
+  flex: 1;
+  min-width: 0;
 }
 .dlg-pack-file {
   display: grid;

@@ -18,15 +18,3 @@ export function shouldSubmitComposerOnKeyDown(event: {
     return false;
   return !readFlag(SEND_WITH_CTRL, false) || !!(event.ctrlKey || event.metaKey);
 }
-
-export function submitComposerOnEnter(
-  event: Parameters<typeof shouldSubmitComposerOnKeyDown>[0] & {
-    preventDefault(): void;
-    currentTarget: { form?: { requestSubmit(): void } | null };
-  },
-  canSubmit: boolean,
-) {
-  if (!shouldSubmitComposerOnKeyDown(event)) return;
-  event.preventDefault();
-  if (canSubmit) event.currentTarget.form?.requestSubmit();
-}

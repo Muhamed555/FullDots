@@ -1110,6 +1110,7 @@ export function App() {
               mutate={mutate}
               teams={teams.teams}
               onTeam={(team) => void refresh().then(() => teams.open(team.id))}
+              onDot={(made) => void refresh().then(() => chooseDot(made))}
             />
           </PageView>
         ))}
@@ -1198,6 +1199,7 @@ export function App() {
           workspace={workspace}
           onClose={() => setDialog(undefined)}
           mutate={mutate}
+          onDot={(made) => void refresh().then(() => chooseDot(made))}
         />
       )}
       {teams.dialog}

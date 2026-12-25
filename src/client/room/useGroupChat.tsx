@@ -239,8 +239,9 @@ export function useGroupChat({
     }
   };
 
-  /** Stops the turn running in this thread, whoever's it is. */
+  /** Stops the turn running in this thread, whoever's it is, and those of the message that wait behind it. */
   const stopThread = async () => {
+    stopQueue.current?.abort();
     await api(
       `/conversations/${encodeURIComponent(threadId)}/stop`,
       'POST',

@@ -70,16 +70,6 @@ export type InboxSection =
   | 'questions'
   | 'memory'
   | 'results';
-export const INBOX_SECTIONS: readonly InboxSection[] = [
-  'reminders',
-  'voice',
-  'approvals',
-  'signing',
-  'handoffs',
-  'questions',
-  'memory',
-  'results',
-];
 
 export interface InboxCounts {
   /** Reminders whose time has come. */

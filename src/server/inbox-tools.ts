@@ -52,7 +52,6 @@ export const askOwnerInput = z
       ),
   })
   .strict();
-export type AskOwnerInput = z.infer<typeof askOwnerInput>;
 
 /** What the gate returns to the model once the question is stored. */
 export interface QuestionResult {

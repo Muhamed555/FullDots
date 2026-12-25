@@ -299,6 +299,25 @@ describe('importing a Dot pack', () => {
     expect(importDotPack(workspace, writes).dot.approvalMode).toBe('writes');
   });
 
+  it('lets no Dot act without asking, and drops signs nobody can see', () => {
+    const { workspace } = boot();
+    const pack = parseDotPack(
+      JSON.stringify({
+        ...minimalPack(),
+        instructions: 'Read\u{E0041} mail.',
+        rules: { send_messages: 'allow', publish: 'never' },
+        prompts: [{ title: 'Go', body: 'Now\u200b.' }],
+      }),
+    );
+    const { dot } = importDotPack(workspace, pack);
+    expect(workspace.rules.get(dot.id)).toMatchObject({
+      send_messages: 'inherit',
+      publish: 'never',
+    });
+    expect(dot.instructions).toBe('Read mail.');
+    expect(workspace.prompts.list(dot.id)[0]!.body).toBe('Now.');
+  });
+
   it('gives the new Dot no connector grants, no Composio access and no computer access', () => {
     const { workspace, space } = boot();
     const source = richDot(workspace, space.id);

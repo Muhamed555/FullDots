@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   addThoughtSignatures,
   captureThoughtSignatures,
@@ -30,7 +31,7 @@ import { withPrivateNames } from './private-names/fetch.js';
 import type { HiddenFromModel } from './private-names/request.js';
 import type { PrivateNameStore } from './private-names/store.js';
 import { withTextContent } from './content-parts.js';
-import { httpErrorText } from './provider-error.js';
+import { httpErrorText, withPlainErrors } from './provider-error.js';
 import { withReasoningEffort } from './reasoning-effort.js';
 import {
   ChatgptPlan,
@@ -208,17 +209,50 @@ const FALLBACK_RETRY_DELAYS_MS = [1500] as const;
 /** The longest Retry-After a chat waits for; a longer one is the provider's answer, not a blip. */
 const MAX_RETRY_AFTER_MS = 20_000;
 
-/** How long to wait before the next try: the provider's Retry-After when sane, else our own pause. */
-export function retryDelay(response: Response, fallbackMs: number): number {
+/** How long to wait before the next try; undefined when the provider asks for more than a chat waits. */
+export function retryDelay(
+  response: Response,
+  fallbackMs: number,
+): number | undefined {
   const header = response.headers.get('retry-after');
   if (!header) return fallbackMs;
   const seconds = Number(header);
   const ms = Number.isFinite(seconds)
     ? seconds * 1000
     : Date.parse(header) - Date.now();
-  return Number.isFinite(ms) && ms >= 0
-    ? Math.min(ms, MAX_RETRY_AFTER_MS)
-    : fallbackMs;
+  if (!Number.isFinite(ms) || ms < 0) return fallbackMs;
+  return ms > MAX_RETRY_AFTER_MS ? undefined : ms;
+}
+
+/** Used up, not busy: trying again does not help. */
+const isUsedUp = async (response: Response) =>
+  response.status === 429 &&
+  /insufficient_quota/.test(await response.clone().text());
+
+/** Mistral takes only ids of nine letters or digits, and a chat can hold those of another provider. */
+const mistralId = (id: unknown) =>
+  typeof id === 'string' && !/^[a-z\d]{9}$/i.test(id)
+    ? createHash('sha256').update(id).digest('hex').slice(0, 9)
+    : id;
+
+function withMistralIds(messages: unknown): unknown {
+  if (!Array.isArray(messages)) return messages;
+  return messages.map(
+    (message: { tool_calls?: unknown; tool_call_id?: unknown }) => ({
+      ...message,
+      ...(message.tool_call_id === undefined
+        ? {}
+        : { tool_call_id: mistralId(message.tool_call_id) }),
+      ...(Array.isArray(message.tool_calls)
+        ? {
+            tool_calls: message.tool_calls.map((call: { id?: unknown }) => ({
+              ...call,
+              id: mistralId(call.id),
+            })),
+          }
+        : {}),
+    }),
+  );
 }
 
 const pause = (ms: number, signal?: AbortSignal | null) =>
@@ -240,9 +274,10 @@ const ABORT_NAMES = new Set(['AbortError', 'TimeoutError']);
 /** The request with the fields its provider needs, and without those it rejects. */
 function fitBody(
   body: unknown,
-  { dropFields = [], addFields }: ModelPreset,
+  { id, dropFields = [], addFields }: ModelPreset,
 ): unknown {
-  if (typeof body !== 'string' || !(dropFields.length || addFields))
+  const mistral = id === 'mistral';
+  if (typeof body !== 'string' || !(dropFields.length || addFields || mistral))
     return body;
   try {
     const parsed = JSON.parse(body) as unknown;
@@ -250,10 +285,31 @@ function fitBody(
       return body;
     const record: Record<string, unknown> = { ...addFields, ...parsed };
     for (const field of dropFields) delete record[field];
+    if (mistral) record.messages = withMistralIds(record.messages);
     return JSON.stringify(record);
   } catch {
     return body;
   }
+}
+
+/** The request to send after a refusal that says how to do it better; undefined for any other one. */
+async function betterRequest(
+  response: Response,
+  body: unknown,
+): Promise<string | undefined> {
+  if (response.status !== 400 || typeof body !== 'string') return undefined;
+  const why = await response.clone().text();
+  // Groq: the model wrote a tool call that cannot be read. It mostly gets it right the next time.
+  if (/"tool_use_failed"/.test(why)) return body;
+  // A gateway with a reasoning model of OpenAI behind it.
+  if (!/max_completion_tokens/.test(why)) return undefined;
+  const { max_tokens: limit, ...request } = JSON.parse(body) as Record<
+    string,
+    unknown
+  >;
+  return limit === undefined
+    ? undefined
+    : JSON.stringify({ ...request, max_completion_tokens: limit });
 }
 
 /**
@@ -353,6 +409,7 @@ export function providerFetch(
         )
           break;
         const wait = retryDelay(response, fallback);
+        if (wait === undefined || (await isUsedUp(response))) break;
         await response.body?.cancel().catch(() => undefined);
         console.warn(
           `${preset.name} answered ${response.status}; trying again in ${Math.round(wait / 100) / 10} s.`,
@@ -360,6 +417,11 @@ export function providerFetch(
         await pause(wait, next.signal);
         response = await send(target, next);
       }
+      const better = list
+        ? undefined
+        : await betterRequest(response, next.body);
+      if (better !== undefined)
+        response = await send(target, { ...next, body: better });
       if (preset.contentParts && !list) return withTextContent(response);
       return gemini ? captureThoughtSignatures(response) : response;
     } catch (error) {
@@ -387,6 +449,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const str = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 const CHAT_TYPES = ['chat', 'language', 'code'];
+/** Models for something else than a chat. A list seldom says so; the id does. */
+const NOT_FOR_CHAT =
+  /embed|whisper|moderation|transcribe|dall-e|gpt-image|\b(tts|imagen|veo|sora)\b/i;
 
 /** OpenCode names the APIs of each model. Its free ones answer only its own program. */
 const takenFromOpencode = (item: Record<string, unknown>) =>
@@ -415,7 +480,7 @@ function toInfo(
   const rawId = str(item.id) ?? str(item.name);
   if (!rawId) return undefined;
   const id = shape === 'gemini' ? rawId.replace(/^models\//, '') : rawId;
-  if (!id) return undefined;
+  if (!id || NOT_FOR_CHAT.test(id)) return undefined;
   const capabilities = isRecord(item.capabilities) ? item.capabilities : {};
   if (item.active === false || capabilities.completion_chat === false)
     return undefined;
@@ -488,10 +553,16 @@ export function parseModelList(
 
 function inferPresetId(baseUrl: string): ModelPresetId {
   try {
-    const host = new URL(baseUrl).hostname.toLowerCase();
-    if (host === 'openrouter.ai' || host.endsWith('.openrouter.ai'))
-      return 'openrouter';
-    if (host === 'api.openai.com') return 'openai';
+    const { hostname, port } = new URL(baseUrl);
+    const known = modelPresets.find(({ baseUrl: usual, local, signIn }) => {
+      if (!usual || signIn === 'only') return false;
+      const own = new URL(usual);
+      // Ollama in another container has another name, and still its own port.
+      return local
+        ? own.port === port
+        : hostname === own.hostname || hostname.endsWith(`.${own.hostname}`);
+    });
+    if (known) return known.id;
   } catch {
     // fall through
   }
@@ -529,6 +600,11 @@ export interface ModelTestResult {
 }
 
 const quote = (name: string) => `“${name}”`;
+
+const NO_CONNECTION =
+  /ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|fetch failed/;
+const notRunning = (baseUrl: string, { name }: ModelPreset) =>
+  `Could not connect to ${new URL(baseUrl).host}. Is ${name} running?`;
 
 export class ModelProviderRegistry {
   private readonly processEnv: NodeJS.ProcessEnv;
@@ -732,14 +808,17 @@ export class ModelProviderRegistry {
   }
 
   /** The chat adapter for a resolved model: one adapter for every provider. */
-  adapterFor(resolved: ResolvedModel, maxRetries = 1) {
+  adapterFor(resolved: ResolvedModel) {
     return openaiCompatibleText(resolved.model, {
       apiKey: resolved.apiKey,
       baseURL: resolved.baseURL,
       api: 'chat-completions',
-      maxRetries,
+      // `providerFetch` tries again itself.
+      maxRetries: 0,
       defaultHeaders: resolved.defaultHeaders,
-      fetch: resolved.fetch,
+      fetch: withPlainErrors(resolved.fetch, (error) =>
+        this.connectionError(error, resolved),
+      ),
     });
   }
 
@@ -796,6 +875,18 @@ export class ModelProviderRegistry {
     });
     this.inflight.set(id, task);
     return task;
+  }
+
+  /**
+   * How much a model can read at once, from the lists loaded so far.
+   * shortcut: unknown until the provider's list was opened once since the start, so it never waits for one.
+   */
+  contextLength({
+    providerId,
+    model,
+  }: Pick<ResolvedModel, 'providerId' | 'model'>): number | undefined {
+    return this.cache.get(providerId)?.models.find(({ id }) => id === model)
+      ?.contextLength;
   }
 
   /** Lists the provider's models now (ignoring the cache) and records the outcome on the provider. */
@@ -1080,9 +1171,25 @@ export class ModelProviderRegistry {
     let text = raw;
     if (error instanceof Error && ABORT_NAMES.has(error.name))
       text = `The provider did not answer within ${MODEL_LIST_TIMEOUT_MS / 1000} seconds.`;
-    else if (entry.preset.local && /ECONNREFUSED|fetch failed/.test(raw))
-      text = `Could not connect to ${new URL(entry.record.baseUrl).host}. Is ${entry.preset.name} running?`;
+    else if (entry.preset.local && NO_CONNECTION.test(raw))
+      text = notRunning(entry.record.baseUrl, entry.preset);
     return this.cap(this.redact(text));
+  }
+
+  /** Why no answer came to a chat request. */
+  private connectionError(
+    error: unknown,
+    { preset, baseURL, providerName }: ResolvedModel,
+  ): string {
+    const raw = error instanceof Error ? error.message : String(error);
+    if (!NO_CONNECTION.test(raw)) return this.cap(this.redact(raw));
+    return preset.local
+      ? notRunning(baseURL, preset)
+      : this.cap(
+          this.redact(
+            `${providerName} could not be reached at ${new URL(baseURL).host}. Check your internet connection. (${raw})`,
+          ),
+        );
   }
 
   private cap(text: string): string {

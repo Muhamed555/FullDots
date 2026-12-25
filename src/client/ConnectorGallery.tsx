@@ -223,6 +223,11 @@ const FILTERS: { id: GalleryFilter; label: string }[] = [
 ];
 
 const norm = (text: string) => text.trim().toLowerCase();
+/** Every word somewhere: "mail google" finds what "google mail" finds. */
+const hasWords = (needle: string, texts: string[]) => {
+  const text = norm(texts.join(' '));
+  return needle.split(/\s+/).every((word) => text.includes(word));
+};
 
 export function filterConnectors(
   connectors: ConnectorView[],
@@ -235,11 +240,11 @@ export function filterConnectors(
       return false;
     if (filter === 'attention' && !needsAttention(connector)) return false;
     if (!needle) return true;
-    return [
+    return hasWords(needle, [
       connector.name,
       connectorTitle(connector),
       connectorSubtitle(connector),
-    ].some((text) => norm(text).includes(needle));
+    ]);
   });
 }
 
@@ -250,14 +255,14 @@ export function filterPresets(
   const needle = norm(query);
   if (!needle) return presets;
   return presets.filter((preset) =>
-    [
+    hasWords(needle, [
       preset.id,
       preset.name,
       prettyName(preset.id),
       preset.description,
       preset.url ?? '',
       categoryLabel(preset.category),
-    ].some((text) => norm(text).includes(needle)),
+    ]),
   );
 }
 
@@ -585,6 +590,8 @@ export function ConnectorGallery({
             enabled={!!registrySearch}
             allowStdio={allowStdio}
             onAdd={onAddRegistry}
+            connectors={connectors}
+            initialText={query.trim()}
           />
         </div>
       ) : (
@@ -695,8 +702,17 @@ export function ConnectorGallery({
                     </li>
                   )}
                 </ul>
-                {groups.length === 0 && !showCustom && (
-                  <p className="cg-empty">No connector matches.</p>
+                {groups.length === 0 && (
+                  <p className="cg-empty">
+                    No connector here matches.{' '}
+                    <button
+                      type="button"
+                      className="cs-btn cs-btn-sm"
+                      onClick={() => setTab('discover')}
+                    >
+                      Look for “{query.trim()}” in Discover
+                    </button>
+                  </p>
                 )}
               </div>
             )}

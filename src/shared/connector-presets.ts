@@ -403,7 +403,7 @@ export const connectorPresets: ConnectorPreset[] = [
     requiredEnv: [],
     docsUrl:
       'https://github.com/modelcontextprotocol/servers-archived/tree/main/src/gdrive',
-    note: 'Run the server once to complete Google OAuth. The credentials file path is not a secret.',
+    note: 'Its makers no longer update this program. Run the server once to complete Google OAuth. The credentials file path is not a secret.',
     requiresStdio: true,
   },
   {

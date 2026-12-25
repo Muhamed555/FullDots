@@ -10,7 +10,7 @@ import { ConnectorGallery } from './ConnectorGallery';
 import { ConnectorSheet, type SheetTarget } from './ConnectorSheet';
 import { useConnectorAuth } from './useConnectorAuth';
 import type { ConnectorPreset } from '../shared/connector-presets';
-import type { ConnectorView } from '../shared/types';
+import type { ConnectorStatus, ConnectorView, Dot } from '../shared/types';
 import { isComposingKey } from './composing';
 import './connectors.css';
 
@@ -44,7 +44,10 @@ const RUNNING = ['starting', 'waiting', 'finishing'];
 /** Store > Connectors: the gallery, and a detail page that takes its place. */
 export function ConnectorsSettings({
   initial,
+  dots = [],
 }: {
+  /** The Dots that can be given a connector on its own page. */
+  dots?: Dot[];
   /** Data for the first render (tests, or a parent that already fetched it). */
   initial?: ConnectorsData;
 }) {
@@ -93,6 +96,29 @@ export function ConnectorsSettings({
         },
     );
   }, []);
+
+  /** Nothing else asks a new connector to connect: without this it says "Connecting…" for good. */
+  const connect = async (view: ConnectorView) => {
+    if (!view.enabled || view.status.state !== 'connecting') return;
+    try {
+      const status = await api<ConnectorStatus>(
+        `/connectors/${view.id}/test`,
+        'POST',
+        {},
+      );
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            connectors: current.connectors.map((item) =>
+              item.id === view.id ? { ...item, status } : item,
+            ),
+          },
+      );
+    } catch {
+      // The page of the connector can test it again and says what is wrong.
+    }
+  };
 
   const auth = useConnectorAuth({ onConnected: upsert });
   const connectingId =
@@ -166,8 +192,10 @@ export function ConnectorsSettings({
           allowStdio={data.allowStdio}
           auth={auth}
           onClose={close}
+          dots={dots}
           onSaved={(view) => {
             upsert(view);
+            void connect(view);
             // A connector created from a preset or the form: show its own page.
             setSheet((current) =>
               current && current.kind !== 'connector'

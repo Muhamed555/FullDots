@@ -177,6 +177,8 @@ export function SkillsSettings({ dots }: { dots: Dot[] }) {
   const [skills, setSkills] = useState<Skill[]>();
   const [editing, setEditing] = useState<{ id?: string; skill: SkillInput }>();
   const [error, setError] = useState('');
+  const [link, setLink] = useState('');
+  const [fetching, setFetching] = useState(false);
   const readers = dots.filter((dot) => !dot.agentEndpoint);
 
   const load = useCallback(async () => {
@@ -205,6 +207,23 @@ export function SkillsSettings({ dots }: { dots: Dot[] }) {
         `Instructions are at most ${SKILL_TEXT_MAX.toLocaleString()} characters.`,
       );
     else open({ ...BLANK, ...skill, fromOthers: true });
+  };
+  const openLink = async () => {
+    setError('');
+    setFetching(true);
+    try {
+      const file = await api<Pick<Skill, 'name' | 'description' | 'text'>>(
+        '/skills/from-link',
+        'POST',
+        { link },
+      );
+      setLink('');
+      open({ ...BLANK, ...file, fromOthers: true });
+    } catch (e) {
+      setError(reason(e, 'Could not get this skill.'));
+    } finally {
+      setFetching(false);
+    }
   };
   const save = async (skill: SkillInput) => {
     const id = editing?.id;
@@ -271,6 +290,29 @@ export function SkillsSettings({ dots }: { dots: Dot[] }) {
               }}
             />
           </label>
+          <span className="skill-link">
+            <input
+              type="url"
+              value={link}
+              placeholder="Link to a skill on GitHub"
+              aria-label="Link to a skill on GitHub"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => setLink(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                if (link.trim() && !fetching) void openLink();
+              }}
+            />
+            <button
+              type="button"
+              disabled={fetching || !link.trim()}
+              onClick={() => void openLink()}
+            >
+              {fetching ? 'Getting it…' : 'Get'}
+            </button>
+          </span>
         </div>
       )}
       {error && (
@@ -297,7 +339,11 @@ export function SkillsSettings({ dots }: { dots: Dot[] }) {
                   title="Edit"
                   onClick={() => {
                     const { id, name, description, text } = skill;
-                    const { fromOthers, dotIds } = skill;
+                    const { fromOthers } = skill;
+                    // A Dot that moved to its own agent since cannot read skills.
+                    const dotIds = skill.dotIds.filter((dotId) =>
+                      readers.some((dot) => dot.id === dotId),
+                    );
                     open({ name, description, text, fromOthers, dotIds }, id);
                   }}
                 >

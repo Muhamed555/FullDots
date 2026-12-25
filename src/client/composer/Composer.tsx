@@ -215,6 +215,7 @@ export function Composer({
         assignRef(textareaRef, element);
       }}
       aria-label={label}
+      dir="auto"
       aria-describedby={showCount ? countId : undefined}
       aria-autocomplete={triggers?.length ? 'list' : undefined}
       aria-controls={popover && context ? context.listId : undefined}
@@ -234,13 +235,21 @@ export function Composer({
       onKeyDown={onKeyDown}
       onPaste={(event) => {
         const files = Array.from(event.clipboardData.files);
-        // Copied cells and formatted text also carry a picture of themselves; paste their text.
+        const text = event.clipboardData.getData('text/plain');
+        // The box would cut it without a word: a long text goes along as a file.
         if (
-          !attachments ||
-          attachments.uploading ||
-          !files.length ||
-          event.clipboardData.getData('text/plain')
-        )
+          attachments &&
+          !attachments.uploading &&
+          text.length + value.length > COMPOSER_LIMIT
+        ) {
+          event.preventDefault();
+          void attachments.add([
+            new File([text], 'Pasted text.txt', { type: 'text/plain' }),
+          ]);
+          return;
+        }
+        // Copied cells and formatted text also carry a picture of themselves; paste their text.
+        if (!attachments || attachments.uploading || !files.length || text)
           return;
         event.preventDefault();
         void attachments.add(files);

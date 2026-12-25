@@ -87,7 +87,11 @@ function rig(
   });
   const shorten = (
     messages: Messages,
-    options: { ref?: string; signal?: AbortSignal } = {},
+    options: {
+      ref?: string;
+      signal?: AbortSignal;
+      contextTokens?: number;
+    } = {},
   ) =>
     summaries.shorten({
       dot,
@@ -110,6 +114,14 @@ describe('shortening a long chat', () => {
     expect(await r.shorten(messages)).toBe(messages);
     expect(r.writer).not.toHaveBeenCalled();
     expect(r.summaries.get('chat')).toBeNull();
+  });
+
+  it('shortens earlier for a model that reads less at once', async () => {
+    const r = rig(undefined, { limitTokens: LIMIT * 100 });
+    const messages = chat(...LONG);
+    expect(await r.shorten(messages)).toBe(messages);
+    const sent = await r.shorten(messages, { contextTokens: LIMIT * 2 });
+    expect(ids(sent)).toEqual(ids(chat('seven', 'eight')));
   });
 
   it('sends a summary and the newest turns, and never splits a call from its result', async () => {

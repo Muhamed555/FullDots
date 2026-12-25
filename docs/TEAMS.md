@@ -191,7 +191,7 @@ A Dot pack is a small JSON file that holds a Dot's role, look, approval mode, ru
 
 **To export:** open the Dot, then choose **Export** at the bottom of the form. The browser saves a file named after the Dot, such as `market-scout.dot-pack.json`.
 
-**To import:** choose **Create Dot** in the sidebar, then choose the file under **Import a Dot pack**. FullDots shows the name, the role, how many rules are set, the approval mode and how many saved prompts the file holds. Choose **Create this Dot** to make the copy. Nothing is created until then.
+**To import:** choose **Create Dot** in the sidebar, then choose the file under **Import a Dot pack**. FullDots shows the name, the role, how many rules are set, the approval mode and the saved prompts of the file. A pack cannot make a Dot act without asking: a rule set to **Allow** follows the approvals of the new Dot instead, and the preview names it. Choose **Create this Dot** to make the copy. Nothing is created until then.
 
 What a pack holds:
 

@@ -33,14 +33,6 @@ export function mcpToolName(connectorName: string, toolName: string): string {
   return `${prefix}${tool.slice(0, room)}_${hash}`.slice(0, MAX_TOOL_NAME);
 }
 
-export function assertNoCollisions(tools: { toolName: string }[]): void {
-  const seen = new Set<string>();
-  for (const { toolName } of tools) {
-    if (seen.has(toolName)) throw new Error(`Tool name collision: ${toolName}`);
-    seen.add(toolName);
-  }
-}
-
 export interface McpToolContext {
   dotId: string;
   threadId: string;

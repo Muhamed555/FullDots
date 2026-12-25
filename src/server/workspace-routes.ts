@@ -4,7 +4,7 @@ import { practiceRoutes } from './practice-routes.js';
 import { lessonRoutes } from './lessons/routes.js';
 import { workTimeRoutes } from './work-time-routes.js';
 import { fileReaderRoutes } from './local-reader/routes.js';
-import { onOwnNetwork } from './model-providers.js';
+import { onOwnNetwork, type ModelListResult } from './model-providers.js';
 import { takeBackRoutes } from './take-back/routes.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -209,17 +209,24 @@ export async function titleFromFirstMessage(
 }
 /** How long GET /api/models waits for one provider's list; a slow one is simply left out. */
 const MODEL_LIST_WAIT_MS = 5000;
-async function listWithin<T>(list: Promise<T[]>, ms: number): Promise<T[]> {
+async function listWithin(
+  list: Promise<ModelListResult>,
+  ms: number,
+): Promise<Pick<ModelListResult, 'models' | 'error'>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       list,
-      new Promise<T[]>((resolve) => {
-        timer = setTimeout(() => resolve([]), ms);
+      new Promise<{ models: []; error: string }>((resolve) => {
+        timer = setTimeout(
+          () =>
+            resolve({ models: [], error: 'The list takes long. Refresh it.' }),
+          ms,
+        );
       }),
     ]);
   } catch {
-    return [];
+    return { models: [] };
   } finally {
     clearTimeout(timer);
   }
@@ -283,8 +290,8 @@ export function workspaceRoutes(platform: Platform, voice: VoiceService) {
         .list()
         .filter((provider) => provider.enabled)
         .map(async (provider) => {
-          const models = await listWithin(
-            registry.models(provider.id).then((result) => result.models),
+          const { models, error } = await listWithin(
+            registry.models(provider.id),
             MODEL_LIST_WAIT_MS,
           );
           return {
@@ -293,6 +300,8 @@ export function workspaceRoutes(platform: Platform, voice: VoiceService) {
             presetId: provider.presetId,
             local: onOwnNetwork(provider.baseUrl),
             models,
+            // Why the list is empty.
+            ...(error && !models.length ? { error } : {}),
           };
         }),
     );

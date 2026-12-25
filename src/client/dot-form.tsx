@@ -1,5 +1,5 @@
 // Parts of the Dot form that the panel beside a chat uses too.
-export const DOT_INSTRUCTIONS_MAX = 2000;
+export { DOT_INSTRUCTIONS_MAX } from '../shared/dot-draft';
 
 export function DotSwitchRow({
   title,

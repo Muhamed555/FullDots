@@ -27,13 +27,6 @@
   outline-offset: -8px;
   border-radius: 14px;
 }
-.library-files-empty {
-  color: var(--text-faint);
-  font-size: 12px;
-}
-.library-files-empty {
-  margin: 0 0 32px;
-}
 
 .file-viewer {
   display: flex;

@@ -5,7 +5,13 @@ export default defineConfig({
   root: 'src/client',
   envDir: '../..',
   plugins: [react()],
-  build: { outDir: '../../dist/client', emptyOutDir: true },
+  build: {
+    outDir: '../../dist/client',
+    emptyOutDir: true,
+    // The security rules of the page do not load a font that is written into the stylesheet.
+    assetsInlineLimit: (file) =>
+      /\.(woff2?|ttf)$/.test(file) ? false : undefined,
+  },
   server: {
     strictPort: true,
     host: '127.0.0.1',

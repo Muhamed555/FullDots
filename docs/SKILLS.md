@@ -40,6 +40,8 @@ They write texts for you to check. Whether anything is sent is decided by your [
 
 Other agents keep skills as `SKILL.md` files. Press **Open a SKILL.md file**, or paste the whole file into **Instructions** of a new skill. FullDots fills in the form and shows you all of the text. Nothing is stored until you press **Save skill**.
 
+For a skill that somebody shares on GitHub, paste the link of its folder or file under **New skill** and press **Get**. Your FullDots server gets that one file from GitHub, only from public repositories, and shows it in the same form, marked as written by somebody else. A branch with a slash in its name is not understood.
+
 ```markdown
 ---
 name: release-notes
@@ -74,4 +76,4 @@ A skill from the internet is a text by a stranger that your Dot is told to follo
 - A [Dot pack](TEAMS.md#share-a-dot) does not hold skills.
 - A Dot can overlook a skill or follow it only in part, as with any instruction. Rules and approvals are what holds.
 
-API: `GET /api/skills`, `POST /api/skills` and `PUT /api/skills/:id` (`{ name, description, text, fromOthers, dotIds }`), `DELETE /api/skills/:id`.
+API: `GET /api/skills`, `POST /api/skills` and `PUT /api/skills/:id` (`{ name, description, text, fromOthers, dotIds }`), `DELETE /api/skills/:id`, and `POST /api/skills/from-link` (`{ link }`), which reads a skill from GitHub and stores nothing.

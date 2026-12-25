@@ -538,9 +538,15 @@ export class ConnectorRegistry {
         this.needsAuth(connector);
         return;
       }
+      const refused =
+        error instanceof StreamableHTTPError && error.code === 401;
       entry.status = {
         state: 'error',
-        error: this.redact(messageOf(error)),
+        error: !refused
+          ? this.redact(messageOf(error))
+          : connector.auth === 'token'
+            ? 'The server did not accept the token.'
+            : 'This server asks you to sign in.',
         tools: [],
       };
       this.log(`connector ${connector.name} failed: ${entry.status.error}`);

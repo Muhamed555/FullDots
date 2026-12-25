@@ -317,6 +317,7 @@ describe('the request', () => {
       reasoning: { effort: 'low' },
       stream: true,
       store: false,
+      include: ['reasoning.encrypted_content'],
     });
   });
 
@@ -327,6 +328,7 @@ describe('the request', () => {
       tool_choice: 'auto',
       max_output_tokens: 16,
       store: false,
+      include: ['reasoning.encrypted_content'],
     });
     expect(
       convert({ tool_choice: { function: { name: 'look' } } }).tool_choice,

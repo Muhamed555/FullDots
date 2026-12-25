@@ -269,7 +269,7 @@
 .chat-bubble td {
   border: 1px solid var(--line, var(--surface-6));
   padding: 6px 10px;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .chat-bubble th {
@@ -308,9 +308,9 @@
 .chat-bubble.is-streaming > * {
   animation: chat-block-in 0.32s ease-out;
 }
-.chat-bubble.is-streaming > :last-child:not(ul, ol, pre, table)::after,
+.chat-bubble.is-streaming > :last-child:not(ul, ol, .code-block, table)::after,
 .chat-bubble.is-streaming > :is(ul, ol):last-child > li:last-child::after,
-.chat-bubble.is-streaming > pre:last-child > code::after {
+.chat-bubble.is-streaming > .code-block:last-child code::after {
   content: '';
   display: inline-block;
   width: 2px;

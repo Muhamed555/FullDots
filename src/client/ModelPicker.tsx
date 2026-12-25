@@ -32,6 +32,8 @@ export interface PickerProvider {
   /** Its address is on this computer or the owner's network. */
   local?: boolean;
   models: ModelInfo[];
+  /** Why it has no models. */
+  error?: string;
 }
 
 export interface ModelsData {
@@ -591,7 +593,7 @@ export function ModelPicker({
                 {groups.map((group, groupIndex) => {
                   const { provider } = group;
                   const busy = refreshing.includes(provider.id);
-                  const note = refreshNote[provider.id];
+                  const note = refreshNote[provider.id] ?? provider.error;
                   return (
                     <div
                       className="mp-group"

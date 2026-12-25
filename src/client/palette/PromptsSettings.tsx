@@ -39,6 +39,7 @@ export function PromptsSettings({
   const [draft, setDraft] = useState<Draft>();
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [archived, setArchived] = useState<Prompt>();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -82,11 +83,22 @@ export function PromptsSettings({
       setBusy(false);
     }
   };
+  const undo = async ({ title, body, scope, dotId, teamId }: Prompt) => {
+    setArchived(undefined);
+    setNote('');
+    try {
+      await api('/prompts', 'POST', { title, body, scope, dotId, teamId });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not bring it back.');
+    }
+  };
   const archive = async (prompt: Prompt) => {
     setError('');
     try {
       await api(`/prompts/${prompt.id}`, 'DELETE', {});
       setNote(`Archived “${prompt.title}”. It no longer shows up anywhere.`);
+      setArchived(prompt);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not archive it.');
@@ -190,7 +202,12 @@ export function PromptsSettings({
       )}
       {note && (
         <p className="pr-hint" role="status">
-          {note}
+          {note}{' '}
+          {archived && (
+            <button type="button" onClick={() => void undo(archived)}>
+              Undo
+            </button>
+          )}
         </p>
       )}
       {loadError && (
