@@ -10,6 +10,7 @@ import {
   type SkillInput,
 } from '../../shared/skills.js';
 import { redactForStorage } from '../redaction.js';
+import { skillFromLink, SkillLinkError } from './from-link.js';
 import type { WorkspaceStore } from '../workspace.js';
 
 const text = (max: number, missing: string, long: string) =>
@@ -83,6 +84,20 @@ export function skillRoutes(workspace: WorkspaceStore) {
     return 'error' in result
       ? c.json(result, 400)
       : c.json(skills.save(result.skill), 201);
+  });
+  // Only reads the file: the owner sees all of it in the form and saves it there.
+  app.post('/skills/from-link', async (c) => {
+    const body = z
+      .object({ link: z.string().max(2000) })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'Paste a link.' }, 400);
+    try {
+      return c.json(await skillFromLink(body.data.link));
+    } catch (error) {
+      if (error instanceof SkillLinkError)
+        return c.json({ error: error.message }, 422);
+      throw error;
+    }
   });
   app.put('/skills/:id', async (c) => {
     const id = c.req.param('id');

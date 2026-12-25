@@ -60,6 +60,7 @@ import {
 } from './DotConnectorGrants';
 import { DotColorPicker } from './DotColorPicker';
 import { DotLookPicker } from './DotLookPicker';
+import { DotStart } from './DotStart';
 import { DotNotes } from './DotNotes';
 import { ExportDotButton, ImportDotPanel } from './DotPack';
 import { DotRulesEditor } from './DotRulesEditor';
@@ -430,6 +431,7 @@ export function WorkspaceDialog({
   mutate,
   teams = [],
   onTeam,
+  onDot,
 }: {
   dialog: Dialog;
   state: State;
@@ -441,6 +443,8 @@ export function WorkspaceDialog({
   /** The teams there are, and what happens with one made in the Store. */
   teams?: Team[];
   onTeam?: (team: Team) => void;
+  /** Opens a Dot that was just made from a pack. */
+  onDot?: (dot: Dot) => void;
 }) {
   const [name, setName] = useState(
     dialog.type === 'dot' ? (dialog.dot?.name ?? '') : '',
@@ -739,6 +743,10 @@ export function WorkspaceDialog({
         .getElementById(`dot-sec-${section}`)
         ?.scrollIntoView({ block: 'start' });
   }, [section]);
+  const imported = (dot: Dot) => {
+    onClose();
+    onDot?.(dot);
+  };
   const title =
     dialog.type === 'space'
       ? 'A space for something.'
@@ -973,7 +981,18 @@ export function WorkspaceDialog({
             onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
           >
             {dialog.type === 'dot' && !dialog.dot && (
-              <ImportDotPanel mutate={mutate} onImported={onClose} />
+              <>
+                <DotStart
+                  onChoose={(start) => {
+                    setName(start.name);
+                    setText(start.instructions);
+                    if (start.color) setColor(start.color);
+                    if (start.species) setSpecies(start.species);
+                    if (start.gear) setGear(start.gear);
+                  }}
+                />
+                <ImportDotPanel onImported={imported} />
+              </>
             )}
             {dialog.type === 'dot' && (
               <>
@@ -1654,7 +1673,9 @@ export function WorkspaceDialog({
                     tabs={tabs}
                     className="ss-panel-connectors"
                   >
-                    {connectorsSeen && <ConnectorsSettings />}
+                    {connectorsSeen && (
+                      <ConnectorsSettings dots={workspace.dots} />
+                    )}
                   </SettingsPanel>
                   <SettingsPanel id="computers" at={tab} tabs={tabs}>
                     {computersSeen && <ComputersSettings />}
@@ -1685,7 +1706,7 @@ export function WorkspaceDialog({
                     {skillsSeen && <SkillsSettings dots={workspace.dots} />}
                   </SettingsPanel>
                   <SettingsPanel id="teams" at={tab} tabs={tabs}>
-                    <ImportDotPanel mutate={mutate} onImported={onClose} />
+                    <ImportDotPanel onImported={imported} />
                     <TemplatePicker
                       teams={teams}
                       onCreated={(team) => onTeam?.(team)}

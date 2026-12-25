@@ -56,7 +56,9 @@ import type {
   ConnectorValue,
   ConnectorValueView,
   ConnectorView,
+  Dot,
 } from '../shared/types';
+import { ConnectorDots } from './ConnectorDots';
 
 export { STDIO_OFF_NOTE };
 
@@ -1188,6 +1190,7 @@ export interface ConnectorSheetProps {
   presets: ConnectorPreset[];
   allowStdio: boolean;
   auth: ConnectorAuthController;
+  dots?: Dot[];
   onClose: () => void;
   /** A connector was created or changed; the container merges it and, for a new one, retargets the sheet. */
   onSaved: (view: ConnectorView) => void;
@@ -1459,6 +1462,7 @@ type PanelProps = Pick<
   | 'presets'
   | 'allowStdio'
   | 'auth'
+  | 'dots'
   | 'onClose'
   | 'onSaved'
   | 'onDeleted'
@@ -1673,8 +1677,33 @@ function ConnectorPanel({
   setView: (view: SheetView) => void;
 }) {
   const mode = view === 'token' || view === 'oauth' ? view : connector.auth;
+  const { state, error } = connector.status;
   return (
     <>
+      {/* The sign-in panels say it themselves. */}
+      {mode === 'none' && state === 'error' && error && (
+        <Banner tone="bad" icon={<CircleAlert size={18} />} role="alert">
+          {error}
+          {connector.transport === 'http' && (
+            <div className="cs-actions">
+              <button
+                type="button"
+                className="cs-btn cs-btn-sm"
+                onClick={() => setView('oauth')}
+              >
+                Sign in with the browser
+              </button>
+              <button
+                type="button"
+                className="cs-btn cs-btn-sm"
+                onClick={() => setView('token')}
+              >
+                Use a token
+              </button>
+            </div>
+          )}
+        </Banner>
+      )}
       {mode === 'token' ? (
         <TokenPanel
           connector={connector}
@@ -1691,6 +1720,9 @@ function ConnectorPanel({
           {...rest}
         />
       ) : null}
+      {state === 'connected' && !!rest.dots?.length && (
+        <ConnectorDots connector={connector} dots={rest.dots} />
+      )}
       <ManageSection
         connector={connector}
         preset={preset}

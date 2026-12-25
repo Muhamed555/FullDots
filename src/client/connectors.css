@@ -1552,3 +1552,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dots that may use a connector. */
+.cs-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cs-dots label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cs-dots label:has(input:checked) {
+  border-color: var(--accent);
+}

@@ -116,7 +116,7 @@ describe('the export and import controls', () => {
 
   it('renders the import panel with a file input and no preview before a file is chosen', () => {
     const markup = renderToStaticMarkup(
-      <ImportDotPanel mutate={async () => true} onImported={() => {}} />,
+      <ImportDotPanel onImported={() => {}} />,
     );
     expect(markup).toContain('type="file"');
     expect(markup).toContain('Have a Dot pack');

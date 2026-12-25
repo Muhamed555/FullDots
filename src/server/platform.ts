@@ -13,7 +13,7 @@ import { Checks } from './checks/checks.js';
 import { SigningService } from './signing/service.js';
 import { ChatSummaries } from './chat-summary.js';
 import { withAttachments } from './attachments.js';
-import { textWriter } from './practice-writer.js';
+import { textWriter, type Writer } from './practice-writer.js';
 import type { ModelTokens } from '../shared/costs.js';
 import { RunCosts } from './costs/run-costs.js';
 import { identityOf } from './costs/turn-usage.js';
@@ -88,6 +88,8 @@ export class Platform {
   /** What a Dot may propose for its note; the owner saves or discards in the inbox. */
   readonly dotNotes: DotNotesService;
   readonly practice: PracticeService;
+  /** One model call that can only write text. */
+  readonly write: Writer;
   readonly lessons: LessonService;
   readonly bookmarks: BookmarkService;
   /** The steps of repeating tasks that no longer need the model. */
@@ -269,11 +271,11 @@ export class Platform {
       changed: () => this.events.emit('inbox.changed', {}),
     });
     const limits = config.limits ?? defaultLimits;
-    const write = textWriter({
+    const write = (this.write = textWriter({
       models: this.models,
       maxTokens: limits.agentMaxTokens,
       usage: (dotId, used) => this.recordUsage(dotId, used),
-    });
+    }));
     const documents = {
       workspace,
       write: textWriter({

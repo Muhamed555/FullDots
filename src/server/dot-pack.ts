@@ -13,6 +13,7 @@ import {
   type DotPack,
 } from '../shared/dot-pack.js';
 import { isLocked, isRuleCategory, RULE_LABELS } from '../shared/rules.js';
+import { withoutHidden } from '../shared/skills.js';
 import { redactForStorage } from './redaction.js';
 import type { WorkspaceStore } from './workspace.js';
 
@@ -130,7 +131,7 @@ export function importDotPack(
 
   let hidden = 0;
   const clean = (text: string) =>
-    redactForStorage(text, (count) => {
+    redactForStorage(withoutHidden(text), (count) => {
       hidden += count;
     });
   // A pack may ask for more caution, never for less: "off" means sensitive.
@@ -152,7 +153,13 @@ export function importDotPack(
       gear: pack.gear,
     },
   );
-  workspace.rules.set(dot.id, pack.rules);
+  workspace.rules.set(
+    dot.id,
+    // For the same reason, what the pack would do without asking follows the approval mode.
+    Object.fromEntries(
+      Object.entries(pack.rules).filter(([, rule]) => rule !== 'allow'),
+    ),
+  );
   for (const prompt of pack.prompts)
     workspace.prompts.create({
       title: clean(prompt.title),

@@ -88,3 +88,37 @@
   opacity: 0;
   cursor: pointer;
 }
+.skill-link {
+  display: inline-flex;
+  flex: 1 1 260px;
+  overflow: hidden;
+  border: 1px solid var(--pal-line);
+  border-radius: 9px;
+}
+.skill-link:focus-within {
+  outline: 2px solid var(--blue-ink);
+  outline-offset: 2px;
+}
+.skill-link input,
+.skill-link button {
+  padding: 7px 12px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.skill-link input {
+  flex: 1;
+  min-width: 0;
+}
+.skill-link button {
+  border-inline-start: 1px solid var(--pal-line);
+  font-weight: 560;
+  cursor: pointer;
+}
+.skill-link button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

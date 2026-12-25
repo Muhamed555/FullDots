@@ -9,6 +9,7 @@ import type { PinnedMessage } from '../../shared/message-actions';
 import { api } from '../api';
 import { turnSource } from '../chat-turns';
 import { MessageActions } from './MessageActions';
+import { useReadAloud } from './read-aloud';
 import { PinnedBar, type PinnedItem } from './PinnedBar';
 import { branchPointBefore, lastOwnerMessageId, ownerText } from './retries';
 import { setBranchDraft, takeBranchFocus } from '../chat-drafts';
@@ -72,6 +73,7 @@ export function useMessageActions({
   onOpenThread?(id: string): void;
   onError(text: string): void;
 }) {
+  const aloud = useReadAloud(onError);
   const [pins, setPins] = useState<PinnedMessage[]>([]);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   // An edit opened this chat with its text in the composer: focus it.
@@ -152,6 +154,8 @@ export function useMessageActions({
       }}
       onBranch={() => void branch(bubble.messageId)}
       onPin={() => void togglePin(bubble.messageId)}
+      onRead={aloud && (() => aloud.toggle(bubble.messageId, bubble.content))}
+      reading={aloud?.reading === bubble.messageId}
       onCopy={() =>
         navigator.clipboard.writeText(readableAttachments(textOf(bubble)))
       }
