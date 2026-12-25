@@ -1573,3 +1573,7 @@
 .cs-dots label:has(input:checked) {
   border-color: var(--accent);
 }
+
+.cs-banner .cs-actions {
+  margin-top: 10px;
+}

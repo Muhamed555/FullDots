@@ -17,7 +17,7 @@ type MathPlugins = typeof import('./rich-text/math-plugins');
 let mathPlugins: MathPlugins | undefined;
 
 /** Text in Arabic or Hebrew runs from the right, each part by its own first letters. */
-const auto = (Tag: 'p' | 'li' | 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4') =>
+const auto = (Tag: 'p' | 'h1' | 'h2' | 'h3' | 'h4') =>
   function Part({
     node: _node,
     ...props
@@ -26,16 +26,29 @@ const auto = (Tag: 'p' | 'li' | 'blockquote' | 'h1' | 'h2' | 'h3' | 'h4') =>
     return <Any dir="auto" {...props} />;
   };
 
+interface TextNode {
+  value?: string;
+  children?: readonly unknown[];
+}
+const textOf = ({ value, children = [] }: TextNode): string =>
+  value ?? children.map((child) => textOf(child as TextNode)).join('');
+/** For what holds parts with a direction of their own: the browser does not look into those. */
+const directionOf = (node: TextNode | undefined) =>
+  /^\P{L}*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(node ? textOf(node) : '')
+    ? 'rtl'
+    : 'ltr';
+
 const components: Components = {
   p: auto('p'),
-  li: auto('li') as Components['li'],
-  blockquote: auto('blockquote') as Components['blockquote'],
+  blockquote: ({ node, ...props }) => (
+    <blockquote dir={directionOf(node)} {...props} />
+  ),
   h1: auto('h1'),
   h2: auto('h2'),
   h3: auto('h3'),
   h4: auto('h4'),
-  ul: ({ node: _node, ...props }) => <ul dir="auto" {...props} />,
-  ol: ({ node: _node, ...props }) => <ol dir="auto" {...props} />,
+  ul: ({ node, ...props }) => <ul dir={directionOf(node)} {...props} />,
+  ol: ({ node, ...props }) => <ol dir={directionOf(node)} {...props} />,
   table: ({ node: _node, ...props }) => <table dir="auto" {...props} />,
   img: ({ alt, src }) =>
     alt ? (

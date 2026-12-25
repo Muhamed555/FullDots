@@ -2,6 +2,45 @@
 
 All notable changes to FullDots are listed here. The project follows [Semantic Versioning](https://semver.org), and releases before 1.0 may have changed without notice.
 
+## Unreleased
+
+Replies that say what happened, code and formulas you can read, and a Store that gets you to the end.
+
+### Added
+
+- **Code in colour, with a copy button**, formulas, and Mermaid diagrams drawn in the chat. A diagram is a picture that cannot load anything from another server.
+- **Arabic and Hebrew** run from the right, part by part, in replies and in the message box. Code stays from the left.
+- **Read aloud** under a reply. It uses only voices installed on your computer, so the text goes nowhere.
+- **Describe a Dot** in one sentence and your model writes its name and role, or start from one of the ready-made Dots. Both only fill in the form.
+- **A skill from GitHub**: paste its link in **Store → Skills**, read it, save it.
+- **Dots that may use it**: give a connector to your Dots on its own page.
+- A long text pasted into the message box goes along as a file. Before, all after 4,000 characters was cut without a word. A message can now have 12,000.
+
+### Changed
+
+- **Errors of a provider** say what is wrong and what to do: no credit, wrong key, a chat too long for the model, a program that is not running. "Connection error." is gone.
+- A model with a small memory gets a summary of a long chat earlier, so the chat goes on. This needs a provider that tells how much its models can read.
+- **Retry** no longer shows the model the answer you turned down, unless that answer used tools.
+- The list of models says why it is empty, and leaves out models that cannot chat.
+- The search for connectors finds words in any order, and leads to **Discover** when there is no match. **Discover** marks what you have.
+
+### Fixed
+
+- A reply that hit the length limit, was blocked by a filter, or ended after its steps without a word looked finished. It says so now.
+- When the line to FullDots broke during a reply, the chat showed an error. It comes back by itself with the reply.
+- An old error came back each time a chat was opened, and held up queued messages.
+- **Stop** in a group chat stopped only the Dot that was speaking; the next ones still answered.
+- A tool call too long for one reply could repeat for ever. The turn ends after three.
+- Models that want `max_completion_tokens`, Mistral's short ids, and a broken tool call from Groq no longer end a turn. A provider that asks to wait for minutes is not retried in vain.
+- A new connector stayed on "Connecting…", and its page hid why it had failed. A server that wants a sign-in offers one.
+- A program from **Discover** did not start until its optional settings were filled in too.
+- A skill could not be saved after one of its Dots moved to your own agent.
+- Importing a Dot pack opens the new Dot. Archiving a prompt can be undone.
+
+### Security
+
+- A Dot pack could set rules to **Allow** without showing it. Those follow the approvals of the new Dot now, the preview names them and shows every prompt, and signs that a person cannot see are removed.
+
 ## 2.7.0 (2026-12-25)
 
 Watch a Dot at its computer without leaving the chat, on a computer page that is worth opening.

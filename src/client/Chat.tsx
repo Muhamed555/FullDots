@@ -226,7 +226,9 @@ export function Chat({
         setError(
           runError.current
             ? turnErrorMessage(runError.current)
-            : event.error.message,
+            : /failed to fetch|networkerror/i.test(event.error.message)
+              ? 'FullDots cannot be reached. A reply that was being written goes on there.'
+              : event.error.message,
         );
       },
     });
@@ -359,8 +361,8 @@ export function Chat({
     let timer: ReturnType<typeof setTimeout>;
     const again = async () => {
       await reconnect().catch(() => (connection.current.failed = true));
-      if (connection.current.failed) timer = setTimeout(again, RECONNECT_MS);
-      else setCutOff(false);
+      if (!connection.current.failed) return setCutOff(false);
+      timer = setTimeout(again, RECONNECT_MS);
     };
     timer = setTimeout(again, 500);
     return () => clearTimeout(timer);

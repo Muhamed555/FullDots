@@ -114,7 +114,6 @@
   min-width: 0;
 }
 .skill-link button {
-  border-inline-start: 1px solid var(--pal-line);
   font-weight: 560;
   cursor: pointer;
 }

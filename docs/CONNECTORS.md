@@ -48,6 +48,10 @@ The **How it signs in** column says how the preset connects:
 
 The **Token alternative** column names the environment variable for a token. For a browser sign-in preset, it is the option under **Use a token instead**. For a token preset, it is the variable the connector reads.
 
+## Which Dots may use it
+
+The page of a connected connector lists your Dots. Turn one on, and it can read with the connector. Tools that change something are chosen in the settings of the Dot. If a server asks for a sign-in that you did not set up, its page says so and offers **Sign in with the browser** or **Use a token**.
+
 ## Discover servers
 
 **Discover** is the second tab on **Store → Connectors**. It searches the public [MCP registry](https://registry.modelcontextprotocol.io) for servers you might connect to, and lists each result with its name, description, version and a link to its repository.

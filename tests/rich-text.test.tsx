@@ -47,7 +47,10 @@ describe('the text of a Dot', () => {
   it('runs in the direction of its own letters, and code from the left', () => {
     const page = html('مرحبا\n\n- واحد\n\n```js\nlet a\n```');
     expect(page).toContain('<p dir="auto">مرحبا</p>');
-    expect(page).toContain('<li dir="auto">');
+    expect(page).toContain('<ul dir="rtl">');
+    expect(html('> 1. مرحبا\n\n- one')).toMatch(
+      /<blockquote dir="rtl">[\s\S]*<ul dir="ltr">/,
+    );
     expect(page).toContain('class="code-block" dir="ltr"');
   });
 
