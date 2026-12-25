@@ -2,9 +2,13 @@
 
 All notable changes to FullDots are listed here. The project follows [Semantic Versioning](https://semver.org), and releases before 1.0 may have changed without notice.
 
-## Unreleased
+## 2.8.0 (2026-12-26)
 
 Replies that say what happened, code and formulas you can read, and a Store that gets you to the end.
+
+### Upgrading from 2.7
+
+Nothing to set. On a server, pull `v2.8.0`, then run `npm ci` (from source), or rebuild or pull the images. The Dot computer images have not changed.
 
 ### Added
 
